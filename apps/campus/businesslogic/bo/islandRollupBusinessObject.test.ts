@@ -76,4 +76,53 @@ describe("IslandRollupBusinessObject", () => {
     assert.equal(rolled.withYouTeams, 1);
     assert.equal(rolled.workingTeams, 0);
   });
+
+  it("island.shipStampKeepsTheFirst", () => {
+    const space: SpacePose = {
+      id: "space-two-prs",
+      label: "Two prs",
+      skazi: agent({ id: "skazi-x", role: "skazi" }),
+      teams: [
+        {
+          id: "first",
+          name: "first",
+          task: "One",
+          mail: [],
+          agents: [
+            agent({ id: "first-tm", role: "tm" }),
+            agent({
+              id: "first-arch",
+              role: "arch",
+              ship: { pr: "https://example.com/pull/1", tip: null },
+            }),
+            agent({ id: "first-eng", role: "eng" }),
+            agent({ id: "first-cr", role: "cr" }),
+            agent({ id: "first-sec", role: "sec" }),
+          ],
+        },
+        {
+          id: "second",
+          name: "second",
+          task: "Two",
+          mail: [],
+          agents: [
+            agent({
+              id: "second-tm",
+              role: "tm",
+              ship: { pr: "https://example.com/pull/2", tip: null },
+            }),
+            agent({ id: "second-arch", role: "arch" }),
+            agent({ id: "second-eng", role: "eng" }),
+            agent({ id: "second-cr", role: "cr" }),
+            agent({ id: "second-sec", role: "sec" }),
+          ],
+        },
+      ],
+    };
+    const rolled = new IslandRollupBusinessObject(
+      new StuckCaptionBusinessObject(),
+      "2026-12-18T12:00:00.000Z",
+    ).roll(space, 180);
+    assert.equal(rolled.shipStamp, "https://example.com/pull/1");
+  });
 });

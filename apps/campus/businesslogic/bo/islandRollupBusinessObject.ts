@@ -63,10 +63,11 @@ export class IslandRollupBusinessObject {
 
   private shipStamp(space: SpacePose): string | null {
     if (space.skazi.ship.pr) return space.skazi.ship.pr;
-    const byRole = new Map(space.teams.flatMap((team) => team.agents).map((a) => [a.role, a]));
-    for (const role of ROLE_ORDER) {
-      const pr = byRole.get(role)?.ship.pr;
-      if (pr) return pr;
+    for (const team of space.teams) {
+      for (const role of ROLE_ORDER) {
+        const pr = team.agents.find((member) => member.role === role)?.ship.pr;
+        if (pr) return pr;
+      }
     }
     return null;
   }
