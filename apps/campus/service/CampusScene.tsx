@@ -60,7 +60,7 @@ function stuckSprite(text: string) {
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(text, 320, 60);
-  }, 0.55);
+  }, 0.4);
 }
 
 function footSprite(name: string, state: string) {
@@ -332,8 +332,8 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
 
   return (
     <div className="campus-shell">
-      <div className="campus-canvas" ref={host} />
       <Hud picture={props.picture} onClick={props.onClick} />
+      <div className="campus-canvas" ref={host} />
     </div>
   );
 }
