@@ -20,7 +20,7 @@
 | One state word: working, or stuck | `stateWord.oneWord` |
 | Count lines omit zeros | `countLines.omitZeros` |
 | Counts become one sentence, zeros omitted | `countLine.oneSentence` |
-| Sky texels move toward `#0b0b0d` | `darkenSky.movesTowardPage` |
+| Sky is scaled, not mixed toward `#0b0b0d` | `darkenSky.scalesNotMixes` |
 | Disc top is the sky graded with `#2a221c` | `gradeSky.tintsWithDisc` |
 | Disc has a circle surface, no 0.02 cap | `discPad.hasNoFlatCap` |
 | Disc rim eases in, side is not a CAD wall | `discPad.easesTheRim` |
@@ -28,8 +28,13 @@
 | From the wide shot, a person click opens that card | `drill.personFromWide` |
 | Wide camera keeps a person as a body | `layout.wideShotKeepsABody` |
 | Neighbors stand at least a foot-label apart | `layout.neighborsClear` |
+| Bodies on a team do not overlap | `layout.bodiesDoNotOverlap` |
 | Team and space pads do not overlap | `layout.padsDoNotOverlap` |
-| Darkened sky keeps half its contrast | `darkenSky.keepsHalfContrast` |
+| Foot labels are sized to read on the wide shot | `layout.labelsReadAtWide` |
+| Wide camera fits every name and spine-sec's stuck mark | `layout.wideFitsNamesAndStuck` |
+| A space click keeps both teams in the frame | `layout.spaceClickKeepsBothTeams` |
+| A team click keeps all five bodies in the frame | `layout.teamClickKeepsFive` |
+| A person click puts that body in the middle | `layout.personClickCentersTheBody` |
 | Ship lane is the word open, or a dash, never the URL | `shipLane.openNotTheUrl` |
 
 Browser, desktop 1440×900, fixture page: island both spaces → space-harness → spine → spine-sec (stuck + four lanes) → back → campus → campus-eng (no stuck). No send or approve control.

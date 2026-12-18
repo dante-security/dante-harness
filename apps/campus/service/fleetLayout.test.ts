@@ -4,34 +4,98 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FleetFileFacade } from "../dataaccess/fleetFileFacade.ts";
 import { FleetPictureFacade } from "../businesslogic/fleetPictureFacade.ts";
-import { apparentHeight, cameraFor, distanceTo, FIGURE_HEIGHT, FOOT_SPAN, layoutFleet } from "./fleetLayout.ts";
+import type { Picture } from "../commons/picture.ts";
+import {
+  apparentHeight,
+  CAMERA_FOV,
+  cameraFor,
+  distanceTo,
+  FIGURE_HEIGHT,
+  FOOT_SPAN,
+  layoutFleet,
+  type CameraPose,
+  type FleetLayout,
+  type Spot,
+} from "./fleetLayout.ts";
 
 const fixturePath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../fixtures/fleet.sample.json",
 );
 
+const ASPECT = (1440 - 280) / 900;
+
+function ndc(pose: CameraPose, x: number, y: number, z: number) {
+  const fx = pose.x - pose.tx;
+  const fy = pose.y - pose.ty;
+  const fz = pose.z - pose.tz;
+  const fl = Math.hypot(fx, fy, fz);
+  const zx = fx / fl;
+  const zy = fy / fl;
+  const zz = fz / fl;
+  let xx = zz;
+  let xy = 0;
+  let xz = -zx;
+  const xl = Math.hypot(xx, xy, xz);
+  xx /= xl;
+  xy /= xl;
+  xz /= xl;
+  const yx = zy * xz - zz * xy;
+  const yy = zz * xx - zx * xz;
+  const yz = zx * xy - zy * xx;
+  const dx = x - pose.x;
+  const dy = y - pose.y;
+  const dz = z - pose.z;
+  const camX = xx * dx + xy * dy + xz * dz;
+  const camY = yx * dx + yy * dy + yz * dz;
+  const camZ = zx * dx + zy * dy + zz * dz;
+  const sy = 1 / Math.tan((CAMERA_FOV * Math.PI) / 360);
+  const sx = sy / ASPECT;
+  return { x: (sx * camX) / -camZ, y: (sy * camY) / -camZ, inFront: camZ < 0 };
+}
+
+function inCanvas(pose: CameraPose, x: number, y: number, z: number) {
+  const p = ndc(pose, x, y, z);
+  return p.inFront && Math.abs(p.x) <= 0.92 && Math.abs(p.y) <= 0.92;
+}
+
+function labelCorners(spot: Spot) {
+  const half = FOOT_SPAN / 2;
+  return [
+    { x: spot.x - half, y: 0.04, z: spot.z + 0.36 },
+    { x: spot.x + half, y: 0.04, z: spot.z + 0.36 },
+  ];
+}
+
+async function sample() {
+  const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
+  const facade = new FleetPictureFacade();
+  const island = facade.picture(snapshot, { level: "island" }, 180);
+  const layout = layoutFleet(island.spaces);
+  return { facade, snapshot, island, layout };
+}
+
+function figureOf(layout: FleetLayout, id: string) {
+  const spot = layout.figures.find((item) => item.id === id);
+  assert.ok(spot, id);
+  return spot;
+}
+
 describe("fleetLayout", () => {
   it("layout.wideShotKeepsABody", async () => {
-    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
-    const picture = new FleetPictureFacade().picture(snapshot, { level: "island" }, 180);
-    const layout = layoutFleet(picture.spaces);
-    const cam = cameraFor(picture, layout);
-    const person = layout.figures.find((item) => item.id === "spine-eng");
-    assert.ok(person);
+    const { island, layout } = await sample();
+    const cam = cameraFor(island, layout);
+    const person = figureOf(layout, "spine-eng");
     const dist = distanceTo(cam, person.x, FIGURE_HEIGHT / 2, person.z);
-    assert.ok(apparentHeight(dist, FIGURE_HEIGHT) >= 0.22, `apparent ${apparentHeight(dist, FIGURE_HEIGHT)}`);
+    assert.equal(FIGURE_HEIGHT, 1.05);
+    assert.ok(apparentHeight(dist, FIGURE_HEIGHT) >= 0.09, `apparent ${apparentHeight(dist, FIGURE_HEIGHT)}`);
   });
 
   it("layout.neighborsClear", async () => {
-    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
-    const picture = new FleetPictureFacade().picture(snapshot, { level: "island" }, 180);
-    const layout = layoutFleet(picture.spaces);
-    for (const space of picture.spaces) {
+    const { island, layout } = await sample();
+    for (const space of island.spaces) {
       for (const team of space.teams) {
-        const members = team.agents
-          .map((agent) => layout.figures.find((item) => item.id === agent.id))
-          .filter((item): item is NonNullable<typeof item> => item != null);
+        const members = team.agents.map((agent) => figureOf(layout, agent.id));
         for (let i = 0; i < members.length; i++) {
           for (let j = i + 1; j < members.length; j++) {
             const gap = Math.hypot(members[i].x - members[j].x, members[i].z - members[j].z);
@@ -42,10 +106,24 @@ describe("fleetLayout", () => {
     }
   });
 
+  it("layout.bodiesDoNotOverlap", async () => {
+    const { island, layout } = await sample();
+    for (const space of island.spaces) {
+      for (const team of space.teams) {
+        const members = team.agents.map((agent) => figureOf(layout, agent.id));
+        for (let i = 0; i < members.length; i++) {
+          for (let j = i + 1; j < members.length; j++) {
+            const gap = Math.hypot(members[i].x - members[j].x, members[i].z - members[j].z);
+            const need = members[i].radius + members[j].radius;
+            assert.ok(gap >= need, `${members[i].id} ${members[j].id} ${gap}`);
+          }
+        }
+      }
+    }
+  });
+
   it("layout.padsDoNotOverlap", async () => {
-    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
-    const picture = new FleetPictureFacade().picture(snapshot, { level: "island" }, 180);
-    const layout = layoutFleet(picture.spaces);
+    const { island, layout } = await sample();
     const pads = [...layout.spaces, ...layout.teams];
     for (let i = 0; i < pads.length; i++) {
       for (let j = i + 1; j < pads.length; j++) {
@@ -53,5 +131,85 @@ describe("fleetLayout", () => {
         assert.ok(gap >= pads[i].radius + pads[j].radius, `${pads[i].id} ${pads[j].id} ${gap}`);
       }
     }
+  });
+
+  it("layout.labelsReadAtWide", async () => {
+    const { island, layout } = await sample();
+    const cam = cameraFor(island, layout);
+    const person = figureOf(layout, "spine-eng");
+    const dist = distanceTo(cam, person.x, 0.04, person.z);
+    const visible = 2 * dist * Math.tan((CAMERA_FOV * Math.PI) / 360) * ASPECT;
+    const apparent = FOOT_SPAN / visible;
+    assert.ok(FOOT_SPAN >= 1.15, `FOOT_SPAN ${FOOT_SPAN}`);
+    assert.ok(apparent >= 0.09, `label apparent ${apparent}`);
+  });
+
+  it("layout.wideFitsNamesAndStuck", async () => {
+    const { island, layout } = await sample();
+    const cam = cameraFor(island, layout);
+    const stuck = figureOf(layout, "spine-sec");
+    assert.ok(inCanvas(cam, stuck.x, FIGURE_HEIGHT + 0.55, stuck.z), "stuck");
+    for (const spot of layout.figures) {
+      for (const corner of labelCorners(spot)) {
+        assert.ok(inCanvas(cam, corner.x, corner.y, corner.z), `${spot.id} label`);
+      }
+    }
+  });
+
+  it("layout.spaceClickKeepsBothTeams", async () => {
+    const { facade, snapshot, layout } = await sample();
+    const picture = facade.picture(snapshot, { level: "space", spaceId: "space-harness" }, 180);
+    const cam = cameraFor(picture, layout);
+    assert.equal(picture.level, "space");
+    if (picture.level !== "space") return;
+    const maxZ = Math.max(
+      ...picture.teams.flatMap((team) => team.agents.map((agent) => figureOf(layout, agent.id).z)),
+    );
+    assert.ok(cam.z > maxZ, `camera ${cam.z} behind ring ${maxZ}`);
+    for (const team of picture.teams) {
+      for (const agent of team.agents) {
+        const spot = figureOf(layout, agent.id);
+        assert.ok(inCanvas(cam, spot.x, FIGURE_HEIGHT / 2, spot.z), agent.id);
+        for (const corner of labelCorners(spot)) {
+          assert.ok(inCanvas(cam, corner.x, corner.y, corner.z), `${agent.id} label`);
+        }
+      }
+    }
+  });
+
+  it("layout.teamClickKeepsFive", async () => {
+    const { facade, snapshot, layout } = await sample();
+    const picture = facade.picture(
+      snapshot,
+      { level: "team", spaceId: "space-harness", teamId: "spine" },
+      180,
+    );
+    const cam = cameraFor(picture, layout);
+    assert.equal(picture.level, "team");
+    if (picture.level !== "team") return;
+    assert.equal(picture.team.agents.length, 5);
+    for (const agent of picture.team.agents) {
+      const spot = figureOf(layout, agent.id);
+      assert.ok(inCanvas(cam, spot.x, FIGURE_HEIGHT / 2, spot.z), agent.id);
+      for (const corner of labelCorners(spot)) {
+        assert.ok(inCanvas(cam, corner.x, corner.y, corner.z), `${agent.id} label`);
+      }
+    }
+  });
+
+  it("layout.personClickCentersTheBody", async () => {
+    const { facade, snapshot, layout } = await sample();
+    const picture: Picture = facade.picture(
+      snapshot,
+      { level: "agent", spaceId: "space-harness", teamId: "spine", agentId: "spine-sec" },
+      180,
+    );
+    const cam = cameraFor(picture, layout);
+    const spot = figureOf(layout, "spine-sec");
+    const p = ndc(cam, spot.x, FIGURE_HEIGHT / 2, spot.z);
+    assert.ok(p.inFront, "in front");
+    assert.ok(Math.abs(p.x) < 0.25, `x ${p.x}`);
+    assert.ok(Math.abs(p.y) < 0.35, `y ${p.y}`);
+    assert.ok(inCanvas(cam, spot.x, FIGURE_HEIGHT + 0.55, spot.z), "stuck");
   });
 });

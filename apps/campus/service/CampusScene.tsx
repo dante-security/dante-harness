@@ -9,8 +9,8 @@ import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
 import { standOnPad } from "./standOnPad.ts";
 import { countLine } from "./panelWords.ts";
 import { DISC_HEIGHT, makeDiscPad, padMeshes } from "./discPad.ts";
-import { SKY_TOWARD_PAGE, darkenSkyTowardPage, gradeSkyWithDisc } from "./skyGrade.ts";
-import { CAMERA_FOV, cameraFor, layoutFleet } from "./fleetLayout.ts";
+import { darkenSky, gradeSkyWithDisc } from "./skyGrade.ts";
+import { CAMERA_FOV, cameraFor, FOOT_SPAN, layoutFleet } from "./fleetLayout.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
@@ -64,15 +64,15 @@ function stuckSprite(text: string) {
 }
 
 function footSprite(name: string, state: string) {
-  return canvasSprite(512, 90, (c) => {
+  return canvasSprite(1024, 220, (c) => {
     c.fillStyle = "#f5f3ec";
-    c.font = "600 26px Supreme, Helvetica, sans-serif";
+    c.font = "700 72px Supreme, Helvetica, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(name, 256, 28);
-    c.font = "500 20px Supreme, Helvetica, sans-serif";
-    c.fillText(state, 256, 62);
-  }, 0.72);
+    c.fillText(name, 512, 72);
+    c.font = "500 52px Supreme, Helvetica, sans-serif";
+    c.fillText(state, 512, 155);
+  }, FOOT_SPAN);
 }
 
 function placeFigure(
@@ -187,7 +187,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       };
       const sky = draw();
       if (sky) {
-        darkenSkyTowardPage(sky.data.data, SKY_TOWARD_PAGE);
+        darkenSky(sky.data.data);
         sky.ctx.putImageData(sky.data, 0, 0);
         const bg = new THREE.CanvasTexture(sky.cv);
         bg.colorSpace = THREE.SRGBColorSpace;
