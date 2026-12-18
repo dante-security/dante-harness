@@ -1,4 +1,5 @@
 import {
+  CauseMissing,
   DecisionsUnsigned,
   NeighboursMissing,
   NoteIncomplete,
@@ -9,10 +10,7 @@ import {
   UnknownGate,
   type AdvanceInput,
   type ColdStartNote,
-  type Decision,
   type DiagnoseInput,
-  type RedGreenRow,
-  type Slice,
 } from "../commons/types.ts"
 import { BlockBuildBusinessObject } from "./bo/BlockBuildBusinessObject.ts"
 import { ColdStartNoteBusinessObject } from "./bo/ColdStartNoteBusinessObject.ts"
@@ -52,20 +50,23 @@ export class PlaybookPolicyFacade {
   }
 
   gate(name: string, payload: Record<string, unknown>): void {
-    if (name === "grill") return this.decisionsSigned_bo.assert(payload.decisions as Decision[])
-    if (name === "to-issues") return this.verticalSlices_bo.assert(payload.slices as Slice[])
-    if (name === "tdd") return this.redThenGreen_bo.assert(payload.rows as RedGreenRow[])
-    if (name === "diagnose") return this.rootCause_bo.assert(payload as unknown as DiagnoseInput)
+    if (name === "grill") return this.decisionsSigned_bo.assert(asList(payload.decisions, DecisionsUnsigned))
+    if (name === "to-issues") return this.verticalSlices_bo.assert(asList(payload.slices, SlicesInvalid))
+    if (name === "tdd") return this.redThenGreen_bo.assert(asList(payload.rows, TddIncomplete))
+    if (name === "diagnose") return this.rootCause_bo.assert(asDiagnose(payload))
     if (name === "code-map") {
       return this.neighboursListed_bo.assert(
-        payload.changed as string[],
-        payload.neighbours as string[],
+        asList(payload.changed, NeighboursMissing),
+        asList(payload.neighbours, NeighboursMissing),
       )
     }
     if (name === "clean") {
-      return this.defectsFirst_bo.assert(payload.verdict as string, payload.defects as string[])
+      if (typeof payload.verdict !== "string" || !Array.isArray(payload.defects)) {
+        throw new ReviewNotClean()
+      }
+      return this.defectsFirst_bo.assert(payload.verdict, payload.defects as string[])
     }
-    if (name === "handoff") return this.coldStartNote_bo.assert(payload as unknown as ColdStartNote)
+    if (name === "handoff") return this.coldStartNote_bo.assert(asNote(payload))
     throw new UnknownGate(name)
   }
 
@@ -111,5 +112,36 @@ export class PlaybookPolicyFacade {
     if (input.to !== "checkpoint") return
     if (input.gate === null || input.gate.phase !== "checkpoint") throw new NoteIncomplete()
     this.coldStartNote_bo.assert(input.gate.note)
+  }
+}
+
+function asList<T>(value: unknown, ErrorType: new () => Error): T[] {
+  if (!Array.isArray(value)) throw new ErrorType()
+  return value as T[]
+}
+
+function asDiagnose(payload: Record<string, unknown>): DiagnoseInput {
+  if (typeof payload.cause !== "string" || typeof payload.regressionTest !== "string") {
+    throw new CauseMissing()
+  }
+  return { cause: payload.cause, regressionTest: payload.regressionTest }
+}
+
+function asNote(payload: Record<string, unknown>): ColdStartNote {
+  if (
+    typeof payload.title !== "string" ||
+    typeof payload.did !== "string" ||
+    typeof payload.saw !== "string" ||
+    typeof payload.understood !== "string" ||
+    typeof payload.next !== "string"
+  ) {
+    throw new NoteIncomplete()
+  }
+  return {
+    title: payload.title,
+    did: payload.did,
+    saw: payload.saw,
+    understood: payload.understood,
+    next: payload.next,
   }
 }

@@ -19,11 +19,5 @@
     "@dante-harness/core": "*",
     "@dante-harness/flows": "*",
     "@dante-harness/roster": "*"
-  },
-  "peerDependenciesMeta": {
-    "@dante-harness/bus": { "optional": true },
-    "@dante-harness/core": { "optional": true },
-    "@dante-harness/flows": { "optional": true },
-    "@dante-harness/roster": { "optional": true }
   }
 }

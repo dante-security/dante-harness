@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { SkipForward } from "./commons/types.ts"
-import { createPlaybook } from "./index.ts"
+import { wirePlaybook } from "./wire.ts"
 
 test("compositionRootTranslatesCanAdvanceFalseToSkipForward", () => {
-  const playbook = createPlaybook(() => false)
+  const playbook = wirePlaybook(() => false)
   assert.throws(
     () =>
       playbook.advance({
@@ -19,7 +19,7 @@ test("compositionRootTranslatesCanAdvanceFalseToSkipForward", () => {
 
 test("compositionRootCallsCanAdvanceWithMaestroTrack", () => {
   const calls: unknown[] = []
-  const playbook = createPlaybook((track, from, to) => {
+  const playbook = wirePlaybook((track, from, to) => {
     calls.push([track, from, to])
     return true
   })

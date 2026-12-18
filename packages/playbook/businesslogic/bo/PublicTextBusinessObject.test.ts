@@ -22,6 +22,7 @@ test("publicTextRejectsHomePath", () => {
 
 test("publicTextAllowsCleanString", () => {
   assert.doesNotThrow(() => publicText_bo.assert("ship throws if the human has not allowed it"))
+  assert.doesNotThrow(() => publicText_bo.assert("WIN-1 and MAIN-1 stay"))
 })
 
 test("skillFilesHaveNoTicketOrHomePath", () => {

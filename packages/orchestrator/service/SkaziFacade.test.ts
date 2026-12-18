@@ -1,36 +1,37 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import {
-  HealthFailed,
-  PortNotEmpty,
-  SpawnBlocked,
-  type OpenTeamRequest,
-  type TeamPort,
-} from "../commons/types.ts"
+import type { HarnessPort, OpenTeam } from "@dante-harness/core"
+import { HealthFailed, SpawnBlocked } from "../commons/types.ts"
+import { SkaziPolicyFacade } from "../businesslogic/SkaziPolicyFacade.ts"
 import { HealthReadFacade } from "../dataaccess/HealthReadFacade.ts"
+import { SpawnFacade } from "../dataaccess/SpawnFacade.ts"
 import { SkaziFacade } from "./SkaziFacade.ts"
 
-const request: OpenTeamRequest = {
+const request: OpenTeam = {
   missionRoot: "/tmp/mission",
   name: "playbook",
   cwd: "/tmp/mission/playbook",
   kind: "grok",
 }
 
-function recordingPort(opened: OpenTeamRequest[], panes: Record<string, string> = {}): TeamPort {
+function recordingPort(opened: OpenTeam[], panes: Record<string, string> = {}): HarnessPort {
   return {
+    async listSpaces() {
+      return []
+    },
     async openTeam(next) {
       opened.push(next)
     },
     async liveStatus() {
       return panes
     },
+    async wake() {},
   }
 }
 
 test("spawnDoesNotOpenTeamWhenBlocked", async () => {
-  const opened: OpenTeamRequest[] = []
-  const skazi = new SkaziFacade()
+  const opened: OpenTeam[] = []
+  const skazi = new SkaziFacade({ policy: new SkaziPolicyFacade() })
   await assert.rejects(
     () => skazi.spawn(true, false, request, recordingPort(opened)),
     SpawnBlocked,
@@ -39,18 +40,19 @@ test("spawnDoesNotOpenTeamWhenBlocked", async () => {
 })
 
 test("spawnOpensTeamOnceWhenAllowed", async () => {
-  const opened: OpenTeamRequest[] = []
-  const skazi = new SkaziFacade()
+  const opened: OpenTeam[] = []
+  const skazi = new SkaziFacade({ policy: new SkaziPolicyFacade() })
   await skazi.spawn(true, true, request, recordingPort(opened))
   assert.deepEqual(opened, [request])
 })
 
 test("healthFailsWhenMailUnarmedThroughBus", async () => {
-  const skazi = new SkaziFacade(
-    undefined,
-    undefined,
-    new HealthReadFacade(() => false),
-  )
+  const skazi = new SkaziFacade({
+    policy: new SkaziPolicyFacade({
+      spawnIo: new SpawnFacade(),
+      healthRead: new HealthReadFacade(() => false),
+    }),
+  })
   await assert.rejects(
     () =>
       skazi.health({
@@ -66,11 +68,12 @@ test("healthFailsWhenMailUnarmedThroughBus", async () => {
 })
 
 test("healthPassWhenBusAndPanePresent", async () => {
-  const skazi = new SkaziFacade(
-    undefined,
-    undefined,
-    new HealthReadFacade(() => true),
-  )
+  const skazi = new SkaziFacade({
+    policy: new SkaziPolicyFacade({
+      spawnIo: new SpawnFacade(),
+      healthRead: new HealthReadFacade(() => true),
+    }),
+  })
   await skazi.health({
     bot: "playbook-eng",
     spaceId: "space-harness",
@@ -79,15 +82,4 @@ test("healthPassWhenBusAndPanePresent", async () => {
     heartbeatAt: "2026-12-18T10:00:00Z",
     commitsMoving: true,
   })
-})
-
-test("nonEmptyPortsRefuseFacade", () => {
-  assert.throws(
-    () => new SkaziFacade(undefined, undefined, undefined, { kind: "full" as "empty" }, undefined),
-    PortNotEmpty,
-  )
-})
-
-test("emptyPortsConstruct", () => {
-  assert.doesNotThrow(() => new SkaziFacade())
 })

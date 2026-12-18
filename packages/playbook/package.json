@@ -17,9 +17,5 @@
   "peerDependencies": {
     "@dante-harness/core": "*",
     "@dante-harness/flows": "*"
-  },
-  "peerDependenciesMeta": {
-    "@dante-harness/core": { "optional": true },
-    "@dante-harness/flows": { "optional": true }
   }
 }

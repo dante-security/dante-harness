@@ -14,6 +14,17 @@ test("rosterNotLockedWhenUnconfirmed", () => {
   assert.throws(() => lockRoster_bo.assert([track], false), RosterNotLocked)
 })
 
+test("rosterNotLockedWhenBlankField", () => {
+  assert.throws(
+    () => lockRoster_bo.assert([{ name: "", scope: "orchestrator" }], true),
+    RosterNotLocked,
+  )
+  assert.throws(
+    () => lockRoster_bo.assert([{ name: "playbook", scope: "" }], true),
+    RosterNotLocked,
+  )
+})
+
 test("rosterPassWhenTracksAndHuman", () => {
   assert.doesNotThrow(() => lockRoster_bo.assert([track], true))
 })

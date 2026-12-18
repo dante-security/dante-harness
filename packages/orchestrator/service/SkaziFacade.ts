@@ -1,78 +1,61 @@
-import {
-  PortNotEmpty,
-  type BehaviourTestMap,
-  type EmptyPort,
-  type GrillJudgement,
-  type GrillReport,
-  type IntakeItem,
-  type OpenTeamRequest,
-  type RosterTrack,
-  type TeamPort,
+import type { HarnessPort, OpenTeam, Role } from "@dante-harness/core"
+import type {
+  BehaviourTestMap,
+  GrillJudgement,
+  GrillReport,
+  IntakeItem,
+  RosterTrack,
 } from "../commons/types.ts"
 import { SkaziPolicyFacade } from "../businesslogic/SkaziPolicyFacade.ts"
-import { EmptyReviewBot } from "../dataaccess/EmptyReviewBot.ts"
-import { EmptyTracker } from "../dataaccess/EmptyTracker.ts"
-import { HealthReadFacade } from "../dataaccess/HealthReadFacade.ts"
-import { SpawnFacade } from "../dataaccess/SpawnFacade.ts"
 
 export class SkaziFacade {
-  constructor(
-    private readonly policy = new SkaziPolicyFacade(),
-    private readonly spawnIo = new SpawnFacade(),
-    private readonly healthRead = new HealthReadFacade(() => false),
-    reviewBot: EmptyPort = EmptyReviewBot,
-    tracker: EmptyPort = EmptyTracker,
-  ) {
-    if (reviewBot.kind !== "empty" || tracker.kind !== "empty") throw new PortNotEmpty()
-  }
+  constructor(private readonly deps: { policy: SkaziPolicyFacade }) {}
 
   confirmIntake(items: IntakeItem[], humanConfirmed: boolean): void {
-    this.policy.confirmIntake(items, humanConfirmed)
+    this.deps.policy.confirmIntake(items, humanConfirmed)
   }
 
   lockRoster(tracks: RosterTrack[], humanConfirmed: boolean): void {
-    this.policy.lockRoster(tracks, humanConfirmed)
+    this.deps.policy.lockRoster(tracks, humanConfirmed)
   }
 
   judgeGrill(report: GrillReport): GrillJudgement {
-    return this.policy.judgeGrill(report)
+    return this.deps.policy.judgeGrill(report)
   }
 
   maySpawn(rosterLocked: boolean, grillPassed: boolean): void {
-    this.policy.maySpawn(rosterLocked, grillPassed)
+    this.deps.policy.maySpawn(rosterLocked, grillPassed)
   }
 
   async spawn(
     rosterLocked: boolean,
     grillPassed: boolean,
-    request: OpenTeamRequest,
-    port: TeamPort,
+    request: OpenTeam,
+    port: HarnessPort,
   ): Promise<void> {
-    this.policy.maySpawn(rosterLocked, grillPassed)
-    await this.spawnIo.openTeam(request, port)
+    await this.deps.policy.spawn(rosterLocked, grillPassed, request, port)
   }
 
   async health(input: {
     bot: string
     spaceId: string
     agentId: string
-    port: TeamPort
+    port: HarnessPort
     heartbeatAt: string | null
     commitsMoving: boolean
   }): Promise<void> {
-    const snapshot = await this.healthRead.read(input)
-    this.policy.health(snapshot)
+    await this.deps.policy.health(input)
   }
 
   review(map: BehaviourTestMap): void {
-    this.policy.review(map)
+    this.deps.policy.review(map)
   }
 
   ship(humanAllowed: boolean): void {
-    this.policy.ship(humanAllowed)
+    this.deps.policy.ship(humanAllowed)
   }
 
-  assertAllowed(from: string, to: string, kind: string, allowed: boolean): void {
-    this.policy.assertAllowed(from, to, kind, allowed)
+  assertAllowed(from: Role, to: Role, kind: string, allowed: boolean): void {
+    this.deps.policy.assertAllowed(from, to, kind, allowed)
   }
 }

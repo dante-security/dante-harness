@@ -1,11 +1,11 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { RouteDenied } from "./commons/types.ts"
-import { createOrchestrator } from "./index.ts"
+import { PortNotEmpty, RouteDenied } from "./commons/types.ts"
+import { wireOrchestrator } from "./wire.ts"
 
 test("compositionRootCallsAllowMailOnMissionLane", () => {
   const calls: unknown[] = []
-  const skazi = createOrchestrator({
+  const skazi = wireOrchestrator({
     listenArmed: () => true,
     allowMail: (lane, from, to, kind) => {
       calls.push([lane, from, to, kind])
@@ -17,9 +17,30 @@ test("compositionRootCallsAllowMailOnMissionLane", () => {
 })
 
 test("compositionRootDeniesWhenRosterSaysNo", () => {
-  const skazi = createOrchestrator({
+  const skazi = wireOrchestrator({
     listenArmed: () => true,
     allowMail: () => false,
   })
   assert.throws(() => skazi.assertAllowed("eng", "skazi", "progress"), RouteDenied)
+})
+
+test("nonEmptyPortsRefuseFacade", () => {
+  assert.throws(
+    () =>
+      wireOrchestrator({
+        listenArmed: () => true,
+        allowMail: () => true,
+        reviewBot: { kind: "github" } as { kind: "empty" },
+      }),
+    PortNotEmpty,
+  )
+})
+
+test("emptyPortsConstruct", () => {
+  assert.doesNotThrow(() =>
+    wireOrchestrator({
+      listenArmed: () => true,
+      allowMail: () => true,
+    }),
+  )
 })

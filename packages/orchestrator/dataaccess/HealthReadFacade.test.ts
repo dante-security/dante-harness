@@ -1,6 +1,20 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import type { HarnessPort } from "@dante-harness/core"
 import { HealthReadFacade } from "./HealthReadFacade.ts"
+
+function portWith(panes: Record<string, string>): HarnessPort {
+  return {
+    async listSpaces() {
+      return []
+    },
+    async openTeam() {},
+    async liveStatus() {
+      return panes
+    },
+    async wake() {},
+  }
+}
 
 test("healthReadTakesMailFromBusAndPaneFromPort", async () => {
   const healthRead = new HealthReadFacade((bot) => bot === "playbook-eng")
@@ -8,12 +22,7 @@ test("healthReadTakesMailFromBusAndPaneFromPort", async () => {
     bot: "playbook-eng",
     spaceId: "space-harness",
     agentId: "playbook-eng",
-    port: {
-      async openTeam() {},
-      async liveStatus() {
-        return { "playbook-eng": "working" }
-      },
-    },
+    port: portWith({ "playbook-eng": "working" }),
     heartbeatAt: "2026-12-18T10:00:00Z",
     commitsMoving: true,
   })
@@ -27,12 +36,7 @@ test("healthReadMissingPaneIsNull", async () => {
     bot: "playbook-eng",
     spaceId: "space-harness",
     agentId: "playbook-eng",
-    port: {
-      async openTeam() {},
-      async liveStatus() {
-        return {}
-      },
-    },
+    port: portWith({}),
     heartbeatAt: "2026-12-18T10:00:00Z",
     commitsMoving: true,
   })

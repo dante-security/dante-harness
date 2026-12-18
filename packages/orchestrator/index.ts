@@ -1,33 +1,13 @@
+import type { HarnessPort, OpenTeam, Role, WakeTarget } from "@dante-harness/core"
+import { listenArmed } from "@dante-harness/bus"
+import { allowMail } from "@dante-harness/roster"
 import { SkaziFacade } from "./service/SkaziFacade.ts"
-import { SkaziPolicyFacade } from "./businesslogic/SkaziPolicyFacade.ts"
-import { EmptyReviewBot } from "./dataaccess/EmptyReviewBot.ts"
-import { EmptyTracker } from "./dataaccess/EmptyTracker.ts"
-import { HealthReadFacade } from "./dataaccess/HealthReadFacade.ts"
-import { SpawnFacade } from "./dataaccess/SpawnFacade.ts"
-import type { AllowMail, ListenArmed } from "./commons/types.ts"
+import { wireOrchestrator } from "./wire.ts"
 
-export { SkaziFacade }
+export { SkaziFacade, wireOrchestrator }
 export * from "./commons/types.ts"
+export type { HarnessPort, OpenTeam, WakeTarget, Role }
 
-export function createOrchestrator(deps: { listenArmed: ListenArmed; allowMail: AllowMail }) {
-  const skazi = new SkaziFacade(
-    new SkaziPolicyFacade(),
-    new SpawnFacade(),
-    new HealthReadFacade(deps.listenArmed),
-    EmptyReviewBot,
-    EmptyTracker,
-  )
-  return {
-    confirmIntake: skazi.confirmIntake.bind(skazi),
-    lockRoster: skazi.lockRoster.bind(skazi),
-    judgeGrill: skazi.judgeGrill.bind(skazi),
-    maySpawn: skazi.maySpawn.bind(skazi),
-    spawn: skazi.spawn.bind(skazi),
-    health: skazi.health.bind(skazi),
-    review: skazi.review.bind(skazi),
-    ship: skazi.ship.bind(skazi),
-    assertAllowed(from: string, to: string, kind: string) {
-      skazi.assertAllowed(from, to, kind, deps.allowMail("mission", from, to, kind))
-    },
-  }
+export function createOrchestrator() {
+  return wireOrchestrator({ listenArmed, allowMail })
 }

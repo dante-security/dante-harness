@@ -1,3 +1,5 @@
+import type { Live } from "@dante-harness/core"
+
 export class IntakeNotConfirmed extends Error {
   constructor() {
     super("IntakeNotConfirmed")
@@ -67,7 +69,7 @@ export type GrillJudgement = { pass: boolean; reread: string[] }
 export type HealthSnapshot = {
   heartbeatAt: string | null
   mailArmed: boolean
-  pane: string | null
+  pane: Live | null
   commitsMoving: boolean
 }
 
@@ -82,19 +84,3 @@ export type BehaviourTestMap = {
   behaviours: string[]
   rows: BehaviourTestRow[]
 }
-
-export type OpenTeamRequest = {
-  missionRoot: string
-  name: string
-  cwd: string
-  kind: "grok" | "claude" | "codex"
-}
-
-export type TeamPort = {
-  openTeam(request: OpenTeamRequest): Promise<void>
-  liveStatus(spaceId: string): Promise<Record<string, string>>
-}
-
-export type AllowMail = (lane: string, from: string, to: string, kind: string) => boolean
-
-export type ListenArmed = (bot: string) => boolean

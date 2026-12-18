@@ -1,7 +1,7 @@
-import type { OpenTeamRequest, TeamPort } from "../commons/types.ts"
+import type { HarnessPort, OpenTeam } from "@dante-harness/core"
 
 export class SpawnFacade {
-  async openTeam(request: OpenTeamRequest, port: TeamPort): Promise<void> {
+  async openTeam(request: OpenTeam, port: HarnessPort): Promise<void> {
     await port.openTeam(request)
   }
 }
