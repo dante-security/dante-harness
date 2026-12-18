@@ -33,6 +33,8 @@ function loadFigure(role: string): Promise<THREE.Object3D> {
 }
 
 function seatOnPad(model: THREE.Object3D, height: number, padRadius: number) {
+  model.position.set(0, 0, 0);
+  model.rotation.set(0, 0, 0);
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
@@ -112,7 +114,6 @@ function placeFigure(
     .then((src) => {
       const model = src.clone(true);
       seatOnPad(model, height, padRadius);
-      if (role === "tm") model.position.z += padRadius * 0.35;
       stand.add(model);
     })
     .catch(() => {
