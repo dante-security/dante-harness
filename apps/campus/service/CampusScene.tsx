@@ -145,12 +145,12 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const hostEl = el;
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setClearColor(0x243044);
+    renderer.setClearColor(0x0b0b0d);
     renderer.domElement.style.display = "block";
     hostEl.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x385b86);
+    scene.background = new THREE.Color(0x0b0b0d);
     new THREE.TextureLoader().load("/brand/scenes/sky-texture.webp", (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -166,18 +166,16 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     sun.position.set(-8, 14, -6);
     scene.add(sun);
 
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(48, 64),
-      new THREE.MeshStandardMaterial({ color: "#243044", roughness: 1 }),
-    );
+    const darkGround = new THREE.MeshStandardMaterial({ color: "#0b0b0d", roughness: 1 });
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(48, 64), darkGround);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
     const world = new THREE.Group();
     scene.add(world);
     const pickables: THREE.Object3D[] = [];
-    const padMat = new THREE.MeshStandardMaterial({ color: "#3a4a5c", roughness: 0.75 });
-    const islandMat = new THREE.MeshStandardMaterial({ color: "#4a5d73", roughness: 0.7 });
+    const padMat = darkGround;
+    const islandMat = darkGround;
 
     function clearWorld() {
       while (world.children.length) world.remove(world.children[0]);
