@@ -2,10 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { HarnessPort, OpenTeam } from "@dante-harness/core"
 import { HealthFailed, SpawnBlocked } from "../commons/types.ts"
-import { SkaziPolicyFacade } from "../businesslogic/SkaziPolicyFacade.ts"
-import { HealthReadFacade } from "../dataaccess/HealthReadFacade.ts"
-import { SpawnFacade } from "../dataaccess/SpawnFacade.ts"
-import { SkaziFacade } from "./SkaziFacade.ts"
+import { wireOrchestrator } from "../wire.ts"
 
 const request: OpenTeam = {
   missionRoot: "/tmp/mission",
@@ -31,7 +28,10 @@ function recordingPort(opened: OpenTeam[], panes: Record<string, string> = {}): 
 
 test("spawnDoesNotOpenTeamWhenBlocked", async () => {
   const opened: OpenTeam[] = []
-  const skazi = new SkaziFacade({ policy: new SkaziPolicyFacade() })
+  const skazi = wireOrchestrator({
+    listenArmed: () => true,
+    allowMail: () => true,
+  })
   await assert.rejects(
     () => skazi.spawn(true, false, request, recordingPort(opened)),
     SpawnBlocked,
@@ -41,17 +41,18 @@ test("spawnDoesNotOpenTeamWhenBlocked", async () => {
 
 test("spawnOpensTeamOnceWhenAllowed", async () => {
   const opened: OpenTeam[] = []
-  const skazi = new SkaziFacade({ policy: new SkaziPolicyFacade() })
+  const skazi = wireOrchestrator({
+    listenArmed: () => true,
+    allowMail: () => true,
+  })
   await skazi.spawn(true, true, request, recordingPort(opened))
   assert.deepEqual(opened, [request])
 })
 
 test("healthFailsWhenMailUnarmedThroughBus", async () => {
-  const skazi = new SkaziFacade({
-    policy: new SkaziPolicyFacade({
-      spawnIo: new SpawnFacade(),
-      healthRead: new HealthReadFacade(() => false),
-    }),
+  const skazi = wireOrchestrator({
+    listenArmed: () => false,
+    allowMail: () => true,
   })
   await assert.rejects(
     () =>
@@ -68,11 +69,9 @@ test("healthFailsWhenMailUnarmedThroughBus", async () => {
 })
 
 test("healthPassWhenBusAndPanePresent", async () => {
-  const skazi = new SkaziFacade({
-    policy: new SkaziPolicyFacade({
-      spawnIo: new SpawnFacade(),
-      healthRead: new HealthReadFacade(() => true),
-    }),
+  const skazi = wireOrchestrator({
+    listenArmed: () => true,
+    allowMail: () => true,
   })
   await skazi.health({
     bot: "playbook-eng",

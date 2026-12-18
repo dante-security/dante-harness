@@ -12,7 +12,7 @@ A mission is one piece of work. Skazi runs the mission. Each track is a team of 
 
 | Piece | Becomes | Job |
 |---|---|---|
-| Core | `packages/core` | Names, the four lanes, the fleet snapshot, config schema. No I/O. |
+| Core | `packages/core`, published as `@dante-harness/core` | Names, the four lanes, the fleet snapshot, config schema. No I/O. |
 | Bus | `packages/bus` | Robotoc wire: sessions, directed mail, broadcast, new→read. Tested. |
 | Flows | `packages/flows` | Skazi phases and the Maestro playbook as data. No skip forward. |
 | CLI | `packages/cli` | `dante-harness`. Skills call this. |
@@ -61,7 +61,7 @@ Every agent has four facts. They come from four owners. Nobody infers one from a
 
 Mail is not proof they are working. A busy pane is not the playbook step. A pull request is not "done thinking".
 
-`stuck` is a caption, not a fifth lane. Show it when live is `idle` or `blocked` and mail is `waiting` or `need-you`. The wait limit lives in config (`stuck_after_s`, source: product default 180). The caption says which lanes produced it.
+`stuck` is a caption, not a fifth lane, and not a field on the snapshot. `blocked` plus `need-you` shows it immediately, because a person is already blocking that agent. `idle` plus `waiting` shows it only when the snapshot time minus that agent's newest mail-edge time is at least `stuck_after_s` (product default 180, source: product default). No mail edge means the wait is unknown, so no caption. The caption names the two lanes that produced it. The scene reads the number from config. It does not inline it.
 
 ## Fleet snapshot
 
@@ -157,7 +157,9 @@ Skazi phases, in order. A fail goes back. Nothing jumps ahead.
 
 Maestro phases, in order, inside one team:
 
-1. Land. 2. Align. 3. Plan. 4. Eyes (types and a fast test). 5. Tests red. 6. Recap. 7. Build. 8. Verify (behaviour→test map). 9. Clean review. 10. Walk. 11. Ship local. 12. Ship remote. 13. Checkpoint.
+1. `land` Land. 2. `align` Align. 3. `plan` Plan. 4. `eyes` Eyes. 5. `tests` Tests red. 6. `recap` Recap. 7. `build` Build. 8. `verify` Verify. 9. `review` Clean. 10. `walk` Walk. 11. `ship-local` Ship local. 12. `ship-remote` Ship remote. 13. `checkpoint` Checkpoint.
+
+`packages/flows` exports those ordered ids, the Skazi ids, and the only skip check. A caller cannot keep a second checker. Step 9's id is `review`. Its display name is Clean. The skill id is `clean`.
 
 Leaf skills are the instruments. The playbook only conducts them. Each skill is a module with an input, an output, and the gate that must be true to leave. The `SKILL.md` is the prompt, not the behaviour.
 
@@ -181,6 +183,8 @@ Mail routes, from today's config:
 - Team: everyone asks the manager. Architect delivers the design to the manager. Engineer reports progress and done. Reviewer and security sign off to the manager. Engineer does not take a fix alone. Architect sees the fix first.
 
 ## Adapters
+
+`OpenTeam`, `WakeTarget`, and `HarnessPort` live in `@dante-harness/core`. They have no I/O. Adapters implement them and do not declare a second copy.
 
 ```ts
 type OpenTeam = { missionRoot: string; name: string; cwd: string; kind: "grok" | "claude" | "codex" }
