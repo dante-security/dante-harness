@@ -32,6 +32,19 @@ describe("fillPrompt", () => {
     assert.deepEqual(result, { ok: false, leftover: ["ROLE"] });
   });
 
+  it("fails when a value contains a mapped placeholder, regardless of key order", () => {
+    const text = "You are <ME>.";
+    const leftover = { ok: false, leftover: ["TASK"] };
+    assert.deepEqual(
+      fillPrompt(text, { ME: "<TASK>", TASK: "roster" }),
+      leftover,
+    );
+    assert.deepEqual(
+      fillPrompt(text, { TASK: "roster", ME: "<TASK>" }),
+      leftover,
+    );
+  });
+
   it("does not return a half-filled text on failure", () => {
     const result = fillPrompt("You are <ME> on <TASK>.", { ME: "roster-eng" });
     assert.equal(result.ok, false);

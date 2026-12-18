@@ -5,8 +5,10 @@ export function replaceMappedTokens(
   tokens: Readonly<Record<string, string>>,
 ): string {
   let filled = text;
-  for (const [name, value] of Object.entries(tokens)) {
-    filled = filled.replaceAll(`<${name}>`, value);
+  for (const name of leftoverPlaceholderNames(text)) {
+    if (Object.hasOwn(tokens, name)) {
+      filled = filled.replaceAll(`<${name}>`, tokens[name]);
+    }
   }
   return filled;
 }

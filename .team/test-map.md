@@ -27,6 +27,7 @@
 | Questions escalate when completed rounds reach the caller-supplied cap, or the cap is unusable | `keeps zero and one completed rounds as questions when the cap is 2`, `escalates once completed rounds reach the cap`, `escalates when the cap is not a usable knob` |
 | Prompt fill replaces every mapped placeholder and leaves none behind | `replaces every mapped placeholder and leaves none behind` |
 | Missing or injected placeholders fail and do not return half-filled text | `fails with leftover names when a placeholder is missing from the map`, `fails when a replacement value still contains a placeholder`, `does not return a half-filled text on failure` |
+| A replacement value that still contains a mapped placeholder fails, any key order | `fails when a value contains a mapped placeholder, regardless of key order` |
 | Extra map keys that do not appear are fine | `ignores extra map keys that do not appear` |
 | Worktree plan returns one `feat/<track>` branch and one directory under the mission root per track | `returns one branch and one directory per track under the mission root`, `plans every track in the list`, `strips trailing slashes on the mission root` |
 | Empty track list is an empty plan | `returns an empty slot list for an empty track list` |
