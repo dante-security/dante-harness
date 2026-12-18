@@ -1,0 +1,25 @@
+{
+  "name": "@dante-harness/playbook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "test": "node --import tsx --test --test-reporter spec $(find . -name '*.test.ts' | sort)"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "peerDependencies": {
+    "@dante-harness/core": "*",
+    "@dante-harness/flows": "*"
+  },
+  "peerDependenciesMeta": {
+    "@dante-harness/core": { "optional": true },
+    "@dante-harness/flows": { "optional": true }
+  }
+}
