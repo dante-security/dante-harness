@@ -157,7 +157,9 @@ Skazi phases, in order. A fail goes back. Nothing jumps ahead.
 
 Maestro phases, in order, inside one team:
 
-1. Land. 2. Align. 3. Plan. 4. Eyes (types and a fast test). 5. Tests red. 6. Recap. 7. Build. 8. Verify (behaviour→test map). 9. Clean review. 10. Walk. 11. Ship local. 12. Ship remote. 13. Checkpoint.
+1. `land` Land. 2. `align` Align. 3. `plan` Plan. 4. `eyes` Eyes. 5. `tests` Tests red. 6. `recap` Recap. 7. `build` Build. 8. `verify` Verify. 9. `review` Clean. 10. `walk` Walk. 11. `ship-local` Ship local. 12. `ship-remote` Ship remote. 13. `checkpoint` Checkpoint.
+
+`packages/flows` exports those ordered ids, the Skazi ids, and the only skip check. A caller cannot keep a second checker. Step 9's id is `review`. Its display name is Clean. The skill id is `clean`.
 
 Leaf skills are the instruments. The playbook only conducts them. Each skill is a module with an input, an output, and the gate that must be true to leave. The `SKILL.md` is the prompt, not the behaviour.
 
@@ -181,6 +183,8 @@ Mail routes, from today's config:
 - Team: everyone asks the manager. Architect delivers the design to the manager. Engineer reports progress and done. Reviewer and security sign off to the manager. Engineer does not take a fix alone. Architect sees the fix first.
 
 ## Adapters
+
+`OpenTeam`, `WakeTarget`, and `HarnessPort` live in `@dante-harness/core`. They have no I/O. Adapters implement them and do not declare a second copy.
 
 ```ts
 type OpenTeam = { missionRoot: string; name: string; cwd: string; kind: "grok" | "claude" | "codex" }
