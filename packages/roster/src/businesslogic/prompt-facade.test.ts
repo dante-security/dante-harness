@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { fillPrompt } from "./prompt-facade.ts";
+
+describe("fillPrompt", () => {
+  it("replaces every mapped placeholder and leaves none behind", () => {
+    const result = fillPrompt("You are <ME> on <TASK>.", {
+      ME: "roster-eng",
+      TASK: "roster",
+    });
+    assert.deepEqual(result, {
+      ok: true,
+      text: "You are roster-eng on roster.",
+    });
+  });
+
+  it("fails with leftover names when a placeholder is missing from the map", () => {
+    const result = fillPrompt("You are <ME> on <TASK>.", { ME: "roster-eng" });
+    assert.deepEqual(result, { ok: false, leftover: ["TASK"] });
+  });
+
+  it("ignores extra map keys that do not appear", () => {
+    const result = fillPrompt("You are <ME>.", {
+      ME: "roster-eng",
+      TASK: "roster",
+    });
+    assert.deepEqual(result, { ok: true, text: "You are roster-eng." });
+  });
+
+  it("fails when a replacement value still contains a placeholder", () => {
+    const result = fillPrompt("You are <ME>.", { ME: "bot <ROLE>" });
+    assert.deepEqual(result, { ok: false, leftover: ["ROLE"] });
+  });
+
+  it("does not return a half-filled text on failure", () => {
+    const result = fillPrompt("You are <ME> on <TASK>.", { ME: "roster-eng" });
+    assert.equal(result.ok, false);
+    assert.equal("text" in result, false);
+  });
+});
