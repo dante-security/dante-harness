@@ -4,13 +4,10 @@ export function replaceMappedTokens(
   text: string,
   tokens: Readonly<Record<string, string>>,
 ): string {
-  let filled = text;
-  for (const name of leftoverPlaceholderNames(text)) {
-    if (Object.hasOwn(tokens, name)) {
-      filled = filled.replaceAll(`<${name}>`, tokens[name]);
-    }
-  }
-  return filled;
+  return text.replace(PLACEHOLDER, (match) => {
+    const name = match.slice(1, -1);
+    return Object.hasOwn(tokens, name) ? tokens[name] : match;
+  });
 }
 
 export function leftoverPlaceholderNames(text: string): string[] {

@@ -45,6 +45,14 @@ describe("fillPrompt", () => {
     );
   });
 
+  it("leaves an injected placeholder when that name was also in the original", () => {
+    const result = fillPrompt("You are <ME> on <TASK>.", {
+      ME: "<TASK>",
+      TASK: "roster",
+    });
+    assert.deepEqual(result, { ok: false, leftover: ["TASK"] });
+  });
+
   it("does not return a half-filled text on failure", () => {
     const result = fillPrompt("You are <ME> on <TASK>.", { ME: "roster-eng" });
     assert.equal(result.ok, false);
