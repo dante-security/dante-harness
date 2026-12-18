@@ -5,10 +5,12 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Click, Picture } from "../commons/picture.ts";
-import { teamCountLabel } from "./teamCountLabel.ts";
+import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
 import { standOnPad } from "./standOnPad.ts";
-import { countLines, stateWord } from "./panelWords.ts";
+import { countLine } from "./panelWords.ts";
+import { DISC_HEIGHT, makeDiscPad, padMeshes } from "./discPad.ts";
+import { SKY_TOWARD_PAGE, darkenSkyTowardPage, gradeSkyWithDisc } from "./skyGrade.ts";
+import { CAMERA_FOV, cameraFor, layoutFleet } from "./fleetLayout.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
@@ -58,28 +60,43 @@ function stuckSprite(text: string) {
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(text, 320, 60);
-  }, 2.1);
+  }, 0.55);
+}
+
+function footSprite(name: string, state: string) {
+  return canvasSprite(512, 90, (c) => {
+    c.fillStyle = "#f5f3ec";
+    c.font = "600 26px Supreme, Helvetica, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(name, 256, 28);
+    c.font = "500 20px Supreme, Helvetica, sans-serif";
+    c.fillText(state, 256, 62);
+  }, 0.72);
 }
 
 function placeFigure(
-  role: string,
-  name: string,
-  stuck: string | null,
+  agent: Pick<AgentPicture, "role" | "name" | "state" | "stuck" | "id">,
   at: THREE.Vector3,
   height: number,
   padRadius: number,
   parent: THREE.Group,
+  pickables: THREE.Object3D[],
 ) {
   const stand = new THREE.Group();
   stand.position.copy(at);
+  stand.userData.click = { kind: "agent", agentId: agent.id };
   parent.add(stand);
-  void name;
-  if (stuck) {
-    const badge = stuckSprite(stuck);
-    badge.position.y = height + 1.05;
+  pickables.push(stand);
+  const feet = footSprite(agent.name, agent.state);
+  feet.position.set(0, 0.04, 0.36);
+  stand.add(feet);
+  if (agent.stuck) {
+    const badge = stuckSprite(agent.stuck);
+    badge.position.y = height + 0.35;
     stand.add(badge);
   }
-  loadFigure(role)
+  loadFigure(agent.role)
     .then((src) => {
       const model = src.clone(true);
       standOnPad(model, height, padRadius);
@@ -98,11 +115,11 @@ function placeFigure(
 
 function mailArrow(from: THREE.Vector3, to: THREE.Vector3, parent: THREE.Group) {
   const origin = from.clone();
-  origin.y = 1.25;
+  origin.y = 0.95;
   const dest = to.clone();
-  dest.y = 1.25;
+  dest.y = 0.95;
   const mid = origin.clone().lerp(dest, 0.5);
-  mid.y = 2.85;
+  mid.y = 1.65;
   const curve = new THREE.QuadraticBezierCurve3(origin, mid, dest);
   const points = curve.getPoints(28);
   const line = new THREE.Line(
@@ -138,8 +155,8 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0b0d);
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
-    camera.position.set(0, 10, 18);
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 200);
+    camera.position.set(-1.35, 2.45, 5.35);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.maxPolarAngle = Math.PI / 2.15;
@@ -150,18 +167,42 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
 
     const discSide = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.9 });
     const discTop = new THREE.MeshStandardMaterial({
-      color: "#2a221c",
-      roughness: 0.88,
-      metalness: 0.12,
-      envMapIntensity: 0.55,
+      color: "#ffffff",
+      roughness: 0.92,
+      metalness: 0,
     });
-    const discHeight = 0.36;
+    const discHeight = DISC_HEIGHT;
     new THREE.TextureLoader().load("/brand/scenes/sky-texture.webp", (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      scene.background = tex;
-      discTop.envMap = tex;
-      discTop.needsUpdate = true;
+      const img = tex.image as HTMLImageElement;
+      const w = img.width;
+      const h = img.height;
+      const draw = () => {
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext("2d");
+        if (!ctx) return null;
+        ctx.drawImage(img, 0, 0);
+        return { cv, ctx, data: ctx.getImageData(0, 0, w, h) };
+      };
+      const sky = draw();
+      if (sky) {
+        darkenSkyTowardPage(sky.data.data, SKY_TOWARD_PAGE);
+        sky.ctx.putImageData(sky.data, 0, 0);
+        const bg = new THREE.CanvasTexture(sky.cv);
+        bg.colorSpace = THREE.SRGBColorSpace;
+        bg.mapping = THREE.EquirectangularReflectionMapping;
+        scene.background = bg;
+      }
+      const grade = draw();
+      if (grade) {
+        gradeSkyWithDisc(grade.data.data);
+        grade.ctx.putImageData(grade.data, 0, 0);
+        const map = new THREE.CanvasTexture(grade.cv);
+        map.colorSpace = THREE.SRGBColorSpace;
+        discTop.map = map;
+        discTop.needsUpdate = true;
+      }
     });
 
     const world = new THREE.Group();
@@ -174,26 +215,10 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     }
 
     function addPad(x: number, z: number, radius: number, click: Click | null) {
-      const disc = new THREE.Group();
+      const disc = makeDiscPad(radius, discSide, discTop);
       disc.position.set(x, 0, z);
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, discHeight, 40),
-        discSide,
-      );
-      body.position.y = discHeight / 2;
-      const top = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 0.98, radius * 0.98, 0.02, 40),
-        discTop,
-      );
-      top.position.y = discHeight + 0.01;
-      const lip = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius * 1.14, radius * 1.2, 0.1, 40),
-        discSide,
-      );
-      lip.position.y = 0.05;
-      disc.add(body, top, lip);
       if (click) {
-        for (const mesh of [body, top, lip]) {
+        for (const mesh of padMeshes(disc)) {
           mesh.userData.click = click;
           pickables.push(mesh);
         }
@@ -208,85 +233,67 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       controls.update();
     }
 
-    function paint(picture: Picture) {
+    function buildWorld(picture: Picture) {
       clearWorld();
-      if (picture.level === "island") {
-        const span = 9;
-        picture.spaces.forEach((space, i) => {
-          const x = (i - (picture.spaces.length - 1) / 2) * span;
-          addPad(x, 0, 3.2, { kind: "space", spaceId: space.id });
-          placeFigure("skazi", space.skaziName, null, new THREE.Vector3(x, discHeight, 0), 1.8, 3.2, world);
-        });
-        frame(0, 12, 20, 0, 0.4, 0);
-        return;
-      }
-      if (picture.level === "space") {
-        const at = new Map<string, THREE.Vector3>();
-        addPad(0, -3.2, 1.4, null);
-        const skaziAt = new THREE.Vector3(0, discHeight, -3.2);
-        at.set(picture.skazi.id, skaziAt);
-        placeFigure("skazi", picture.skazi.name, picture.skazi.stuck, skaziAt, 2.0, 1.4, world);
-        picture.teams.forEach((team, i) => {
-          const x = (i - (picture.teams.length - 1) / 2) * 7;
-          addPad(x, 2.2, 2.2, { kind: "team", teamId: team.id });
-          const lead = team.agents[0];
-          if (lead) {
-            const pos = new THREE.Vector3(x, discHeight, 2.2);
-            at.set(lead.id, pos);
-            placeFigure(lead.role, lead.name, lead.stuck, pos, 1.3, 2.2, world);
-          }
-        });
-        frame(0, 10, 18, 0, 0.5, 0);
-        return;
-      }
-      if (picture.level === "team") {
-        const at = new Map<string, THREE.Vector3>();
-        addPad(0, -4.2, 1.3, null);
-        const skaziAt = new THREE.Vector3(0, discHeight, -4.2);
-        at.set(picture.skazi.id, skaziAt);
-        placeFigure("skazi", picture.skazi.name, picture.skazi.stuck, skaziAt, 1.7, 1.3, world);
-        picture.team.agents.forEach((agent, i) => {
-          const x = (i - 2) * 2.7;
-          addPad(x, 1.1, 1.2, { kind: "agent", agentId: agent.id });
-          const pos = new THREE.Vector3(x, discHeight, 1.1);
-          at.set(agent.id, pos);
-          placeFigure(agent.role, agent.name, agent.stuck, pos, 1.2, 1.2, world);
-        });
-        for (const arrow of picture.team.arrows) {
-          const from = at.get(arrow.from);
-          const to = at.get(arrow.to);
-          if (from && to) mailArrow(from, to, world);
+      const layout = layoutFleet(picture.spaces);
+      const at = new Map<string, THREE.Vector3>();
+      for (const space of picture.spaces) {
+        const spaceSpot = layout.spaces.find((item) => item.id === space.id);
+        if (spaceSpot) addPad(spaceSpot.x, spaceSpot.z, spaceSpot.radius, { kind: "space", spaceId: space.id });
+        const skaziSpot = layout.figures.find((item) => item.id === space.skazi.id);
+        if (skaziSpot) {
+          const skaziAt = new THREE.Vector3(skaziSpot.x, discHeight, skaziSpot.z);
+          at.set(space.skazi.id, skaziAt);
+          placeFigure(space.skazi, skaziAt, skaziSpot.height, skaziSpot.radius, world, pickables);
         }
-        frame(0, 8.2, 14.5, 0, 0.7, 0.6);
-        return;
+        for (const team of space.teams) {
+          const teamSpot = layout.teams.find((item) => item.id === team.id);
+          if (teamSpot) addPad(teamSpot.x, teamSpot.z, teamSpot.radius, { kind: "team", teamId: team.id });
+          for (const agent of team.agents) {
+            const figureSpot = layout.figures.find((item) => item.id === agent.id);
+            if (!figureSpot) continue;
+            const pos = new THREE.Vector3(figureSpot.x, discHeight, figureSpot.z);
+            at.set(agent.id, pos);
+            placeFigure(agent, pos, figureSpot.height, figureSpot.radius, world, pickables);
+          }
+          for (const arrow of team.arrows) {
+            const from = at.get(arrow.from);
+            const to = at.get(arrow.to);
+            if (from && to) mailArrow(from, to, world);
+          }
+        }
       }
-      addPad(0, 0, 1.6, null);
-      placeFigure(
-        picture.agent.role,
-        picture.agent.name,
-        picture.agent.stuck,
-        new THREE.Vector3(0, discHeight, 0),
-        2.2,
-        1.6,
-        world,
-      );
-      frame(0, 5.5, 10, 0, 1.1, 0);
+    }
+
+    function paint(picture: Picture) {
+      if (!world.children.length) buildWorld(picture);
+      const cam = cameraFor(picture, layoutFleet(picture.spaces));
+      frame(cam.x, cam.y, cam.z, cam.tx, cam.ty, cam.tz);
     }
 
     paint(pictureRef.current);
 
     const ray = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    function onPointer(event: PointerEvent) {
+    let downX = 0;
+    let downY = 0;
+    function onPointerDown(event: PointerEvent) {
+      downX = event.clientX;
+      downY = event.clientY;
+    }
+    function onPointerUp(event: PointerEvent) {
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(pickables, false)[0];
-      const click = hit?.object.userData.click as Click | undefined;
-      if (click) onClickRef.current(click);
+      const hit = ray.intersectObjects(pickables, true)[0];
+      let obj: THREE.Object3D | null | undefined = hit?.object;
+      while (obj && !obj.userData.click) obj = obj.parent;
+      onClickRef.current((obj?.userData.click as Click | undefined) ?? { kind: "out" });
     }
-    renderer.domElement.addEventListener("pointerdown", onPointer);
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    renderer.domElement.addEventListener("pointerup", onPointerUp);
 
     function resize() {
       const w = hostEl.clientWidth || window.innerWidth;
@@ -311,7 +318,8 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     return () => {
       cancelAnimationFrame(frameId);
       window.removeEventListener("resize", resize);
-      renderer.domElement.removeEventListener("pointerdown", onPointer);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("pointerup", onPointerUp);
       renderer.dispose();
       hostEl.removeChild(renderer.domElement);
       paintRef.current = () => {};
@@ -398,15 +406,12 @@ function IslandHud(props: {
     <>
       {props.picture.spaces.map((space) => (
         <div className="item" key={space.id}>
-          <button type="button" data-space={space.id} onClick={() => props.onClick({ kind: "space", spaceId: space.id })}>
-            {space.label}
-          </button>
-          <p>{teamCountLabel(space.teamCount)}</p>
-          {countLines(space).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-          {space.doneTeamNames.length ? <p>done {space.doneTeamNames.join(", ")}</p> : null}
-          {space.shipStamp ? <p>{space.shipStamp}</p> : null}
+          <h1>
+            <button type="button" data-space={space.id} onClick={() => props.onClick({ kind: "space", spaceId: space.id })}>
+              {space.label}
+            </button>
+          </h1>
+          {countLine(space) ? <p>{countLine(space)}</p> : null}
         </div>
       ))}
     </>
@@ -419,16 +424,13 @@ function SpaceHud(props: {
 }) {
   return (
     <>
-      <p>{props.picture.skazi.name}</p>
+      <h1>{props.picture.skazi.name}</h1>
       {props.picture.skazi.mailWith ? <p>Waiting on {props.picture.skazi.mailWith}</p> : null}
       {props.picture.teams.map((team) => (
         <div className="item" key={team.id}>
           <button type="button" data-team={team.id} onClick={() => props.onClick({ kind: "team", teamId: team.id })}>
             {team.name}
           </button>
-          {countLines(team).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
         </div>
       ))}
     </>
@@ -441,6 +443,7 @@ function TeamHud(props: {
 }) {
   return (
     <>
+      <h1>{props.picture.team.name}</h1>
       {props.picture.team.agents.map((agent) => (
         <div className="item" key={agent.id}>
           <button
@@ -450,8 +453,7 @@ function TeamHud(props: {
           >
             {agent.name}
           </button>
-          <p>{stateWord(agent)}</p>
-          {agent.mailLine ? <p>{agent.mailLine}</p> : null}
+          <p>{agent.state}</p>
         </div>
       ))}
     </>
@@ -468,7 +470,7 @@ function AgentHud(props: { picture: Extract<Picture, { level: "agent" }> }) {
   };
   return (
     <>
-      {agent.mailWith ? <p>Waiting on {agent.mailWith}</p> : null}
+      <h1>{agent.name}</h1>
       {agent.mailLine ? <p>{agent.mailLine}</p> : null}
       <dl className="lanes">
         {agent.lanes.map((lane) => (

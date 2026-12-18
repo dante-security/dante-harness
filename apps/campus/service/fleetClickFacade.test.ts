@@ -102,11 +102,22 @@ describe("FleetClickFacade", () => {
       clicks.apply(snapshot, person, { kind: "space", spaceId: "space-harness" }, 180).selection,
       { level: "space", spaceId: "space-harness" },
     );
-    assert.deepEqual(clicks.apply(snapshot, person, { kind: "out" }, 180).selection, {
-      level: "team",
-      spaceId: "space-harness",
-      teamId: "campus",
-    });
+    assert.equal(clicks.apply(snapshot, person, { kind: "out" }, 180).selection.level, "island");
+  });
+
+  it("drill.personFromWide", async () => {
+    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
+    const { selection, picture } = new FleetClickFacade().apply(
+      snapshot,
+      { level: "island" },
+      { kind: "agent", agentId: "spine-sec" },
+      180,
+    );
+    assert.equal(selection.level, "agent");
+    assert.equal(picture.level, "agent");
+    if (picture.level !== "agent") return;
+    assert.equal(picture.agent.id, "spine-sec");
+    assert.equal(picture.spaces.length, 2);
   });
 
   it("drill.campusEng", async () => {

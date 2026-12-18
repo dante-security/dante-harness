@@ -1,5 +1,6 @@
 import type { AgentPose, FleetSnapshot, MailEdge, Role, Selection, SpacePose, TeamPose } from "../commons/fleet.ts";
-import type { AgentPicture, Picture, TeamPicture } from "../commons/picture.ts";
+import type { AgentPicture, Picture, TeamPicture, WorldSpace } from "../commons/picture.ts";
+import { stateWord } from "../commons/stateWord.ts";
 import { DrillBusinessObject } from "./bo/drillBusinessObject.ts";
 import { IslandRollupBusinessObject } from "./bo/islandRollupBusinessObject.ts";
 import { StuckCaptionBusinessObject } from "./bo/stuckCaptionBusinessObject.ts";
@@ -11,28 +12,23 @@ export class FleetPictureFacade {
   private drill_bo = new DrillBusinessObject();
 
   picture(snapshot: FleetSnapshot, selection: Selection, stuckAfterS: number): Picture {
-    if (selection.level === "island") {
-      const islandRollup_bo = new IslandRollupBusinessObject(this.stuckCaption_bo, snapshot.asOf);
-      return {
-        level: "island",
-        spaces: snapshot.spaces.map((space) => islandRollup_bo.roll(space, stuckAfterS)),
-      };
-    }
-    const space = snapshot.spaces.find((item) => item.id === selection.spaceId);
-    if (!space) {
-      const islandRollup_bo = new IslandRollupBusinessObject(this.stuckCaption_bo, snapshot.asOf);
-      return {
-        level: "island",
-        spaces: snapshot.spaces.map((item) => islandRollup_bo.roll(item, stuckAfterS)),
-      };
-    }
+    const islandRollup_bo = new IslandRollupBusinessObject(this.stuckCaption_bo, snapshot.asOf);
+    const spaces: WorldSpace[] = snapshot.spaces.map((space) => ({
+      ...islandRollup_bo.roll(space, stuckAfterS),
+      skazi: this.skaziPicture(space, snapshot.asOf, stuckAfterS),
+      teams: space.teams.map((team) => this.teamPicture(team, snapshot.asOf, stuckAfterS)),
+    }));
+    if (selection.level === "island") return { level: "island", spaces };
+    const space = spaces.find((item) => item.id === selection.spaceId);
+    if (!space) return { level: "island", spaces };
     if (selection.level === "space") {
       return {
         level: "space",
         spaceId: space.id,
         label: space.label,
-        skazi: this.skaziPicture(space, snapshot.asOf, stuckAfterS),
-        teams: space.teams.map((team) => this.teamPicture(team, snapshot.asOf, stuckAfterS)),
+        skazi: space.skazi,
+        teams: space.teams,
+        spaces,
       };
     }
     const team = space.teams.find((item) => item.id === selection.teamId);
@@ -41,8 +37,9 @@ export class FleetPictureFacade {
         level: "space",
         spaceId: space.id,
         label: space.label,
-        skazi: this.skaziPicture(space, snapshot.asOf, stuckAfterS),
-        teams: space.teams.map((item) => this.teamPicture(item, snapshot.asOf, stuckAfterS)),
+        skazi: space.skazi,
+        teams: space.teams,
+        spaces,
       };
     }
     if (selection.level === "team") {
@@ -50,8 +47,9 @@ export class FleetPictureFacade {
         level: "team",
         spaceId: space.id,
         spaceLabel: space.label,
-        skazi: this.skaziPicture(space, snapshot.asOf, stuckAfterS),
-        team: this.teamPicture(team, snapshot.asOf, stuckAfterS),
+        skazi: space.skazi,
+        team,
+        spaces,
       };
     }
     const member = team.agents.find((item) => item.id === selection.agentId) ?? team.agents[0];
@@ -61,7 +59,8 @@ export class FleetPictureFacade {
       spaceLabel: space.label,
       teamId: team.id,
       teamName: team.name,
-      agent: this.agentPicture(member, team.mail, snapshot.asOf, stuckAfterS),
+      agent: member,
+      spaces,
     };
   }
 
@@ -98,6 +97,7 @@ export class FleetPictureFacade {
     asOf: string,
     stuckAfterS: number,
   ): AgentPicture {
+    const stuck = this.stuckCaption_bo.caption(agent, edges, asOf, stuckAfterS);
     return {
       id: agent.id,
       role: agent.role,
@@ -106,7 +106,8 @@ export class FleetPictureFacade {
       mail: agent.mail,
       mailWith: agent.mailWith,
       mailLine: agent.mailLine,
-      stuck: this.stuckCaption_bo.caption(agent, edges, asOf, stuckAfterS),
+      stuck,
+      state: stateWord({ live: agent.live, mail: agent.mail, stuck }),
       lanes: [
         { label: "Live", value: agent.live },
         { label: "Mail", value: agent.mail },

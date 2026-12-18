@@ -33,4 +33,19 @@ describe("FleetPictureFacade", () => {
     assert.equal(keys.has("approve"), false);
     assert.equal(keys.has("mail-post"), false);
   });
+
+  it("picture.worldHoldsEveryone", async () => {
+    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
+    const picture = new FleetPictureFacade().picture(snapshot, { level: "island" }, 180);
+    assert.equal(picture.spaces.length, 2);
+    const harness = picture.spaces[0];
+    assert.equal(harness.skazi.id, "skazi-harness");
+    assert.deepEqual(
+      harness.teams.map((team) => team.id),
+      ["spine", "campus"],
+    );
+    assert.equal(harness.teams[0].agents.length, 5);
+    assert.equal(harness.teams[0].agents.find((agent) => agent.role === "sec")?.state, "stuck");
+    assert.equal(picture.spaces[1].teams[0].id, "docs");
+  });
 });

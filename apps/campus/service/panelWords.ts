@@ -1,8 +1,5 @@
-export function stateWord(agent: { live: string; mail: string; stuck: string | null }): string {
-  if (agent.stuck) return "stuck";
-  if (agent.live) return spoken(agent.live);
-  return spoken(agent.mail);
-}
+import { teamCountLabel } from "./teamCountLabel.ts";
+export { stateWord } from "../commons/stateWord.ts";
 
 export function countLines(counts: {
   workingTeams: number;
@@ -18,8 +15,15 @@ export function countLines(counts: {
   return lines;
 }
 
-function spoken(word: string): string {
-  if (word === "with-you") return "with you";
-  if (word === "need-you") return "needs you";
-  return word;
+export function countLine(counts: {
+  teamCount?: number;
+  workingTeams: number;
+  withYouTeams: number;
+  waitingTeams: number;
+  stuckTeams: number;
+}): string {
+  const parts: string[] = [];
+  if (counts.teamCount) parts.push(teamCountLabel(counts.teamCount));
+  parts.push(...countLines(counts));
+  return parts.join(", ");
 }

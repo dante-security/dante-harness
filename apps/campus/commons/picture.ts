@@ -18,6 +18,7 @@ export type AgentPicture = {
   mailWith: string | null;
   mailLine: string;
   stuck: string | null;
+  state: string;
   lanes: [LaneRow, LaneRow, LaneRow, LaneRow];
 };
 
@@ -49,8 +50,25 @@ export type IslandSpace = {
   shipStamp: string | null;
 };
 
+export type WorldSpace = IslandSpace & {
+  skazi: AgentPicture;
+  teams: TeamPicture[];
+};
+
 export type Picture =
-  | { level: "island"; spaces: IslandSpace[] }
-  | { level: "space"; spaceId: string; label: string; skazi: AgentPicture; teams: TeamPicture[] }
-  | { level: "team"; spaceId: string; spaceLabel: string; skazi: AgentPicture; team: TeamPicture }
-  | { level: "agent"; spaceId: string; spaceLabel: string; teamId: string; teamName: string; agent: AgentPicture };
+  | { level: "island"; spaces: WorldSpace[] }
+  | { level: "space"; spaceId: string; label: string; skazi: AgentPicture; teams: TeamPicture[]; spaces: WorldSpace[] }
+  | { level: "team"; spaceId: string; spaceLabel: string; skazi: AgentPicture; team: TeamPicture; spaces: WorldSpace[] }
+  | {
+      level: "agent";
+      spaceId: string;
+      spaceLabel: string;
+      teamId: string;
+      teamName: string;
+      agent: AgentPicture;
+      spaces: WorldSpace[];
+    };
+
+export function worldOf(picture: Picture): WorldSpace[] {
+  return picture.spaces;
+}
