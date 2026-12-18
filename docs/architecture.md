@@ -12,7 +12,7 @@ A mission is one piece of work. Skazi runs the mission. Each track is a team of 
 
 | Piece | Becomes | Job |
 |---|---|---|
-| Core | `packages/core` | Names, the four lanes, the fleet snapshot, config schema. No I/O. |
+| Core | `packages/core`, published as `@dante-harness/core` | Names, the four lanes, the fleet snapshot, config schema. No I/O. |
 | Bus | `packages/bus` | Robotoc wire: sessions, directed mail, broadcast, new→read. Tested. |
 | Flows | `packages/flows` | Skazi phases and the Maestro playbook as data. No skip forward. |
 | CLI | `packages/cli` | `dante-harness`. Skills call this. |
