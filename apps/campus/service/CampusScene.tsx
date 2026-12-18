@@ -167,9 +167,6 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     scene.add(sun);
 
     const darkGround = new THREE.MeshStandardMaterial({ color: "#0b0b0d", roughness: 1 });
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(48, 64), darkGround);
-    ground.rotation.x = -Math.PI / 2;
-    scene.add(ground);
 
     const world = new THREE.Group();
     scene.add(world);
