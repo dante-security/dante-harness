@@ -166,28 +166,46 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     sun.position.set(-8, 14, -6);
     scene.add(sun);
 
-    const darkGround = new THREE.MeshStandardMaterial({ color: "#0b0b0d", roughness: 1 });
+    const discSide = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.9 });
+    const discTop = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.32 });
+    const discHeight = 0.36;
 
     const world = new THREE.Group();
     scene.add(world);
     const pickables: THREE.Object3D[] = [];
-    const padMat = darkGround;
-    const islandMat = darkGround;
 
     function clearWorld() {
       while (world.children.length) world.remove(world.children[0]);
       pickables.length = 0;
     }
 
-    function addPad(x: number, z: number, radius: number, click: Click | null, mat = padMat) {
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.1, 40), mat);
-      pad.position.set(x, 0.05, z);
+    function addPad(x: number, z: number, radius: number, click: Click | null) {
+      const disc = new THREE.Group();
+      disc.position.set(x, 0, z);
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, discHeight, 40),
+        discSide,
+      );
+      body.position.y = discHeight / 2;
+      const top = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.98, radius * 0.98, 0.02, 40),
+        discTop,
+      );
+      top.position.y = discHeight + 0.01;
+      const lip = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 1.14, radius * 1.2, 0.1, 40),
+        discSide,
+      );
+      lip.position.y = 0.05;
+      disc.add(body, top, lip);
       if (click) {
-        pad.userData.click = click;
-        pickables.push(pad);
+        for (const mesh of [body, top, lip]) {
+          mesh.userData.click = click;
+          pickables.push(mesh);
+        }
       }
-      world.add(pad);
-      return pad;
+      world.add(disc);
+      return disc;
     }
 
     function frame(x: number, y: number, z: number, tx: number, ty: number, tz: number) {
@@ -202,8 +220,8 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
         const span = 9;
         picture.spaces.forEach((space, i) => {
           const x = (i - (picture.spaces.length - 1) / 2) * span;
-          addPad(x, 0, 3.2, { kind: "space", spaceId: space.id }, islandMat);
-          placeFigure("skazi", space.skaziName, null, new THREE.Vector3(x, 0.1, 0), 1.8, 3.2, world);
+          addPad(x, 0, 3.2, { kind: "space", spaceId: space.id });
+          placeFigure("skazi", space.skaziName, null, new THREE.Vector3(x, discHeight, 0), 1.8, 3.2, world);
           const label = nameSprite(space.label);
           label.position.set(x, 2.5, 2.2);
           world.add(label);
@@ -214,15 +232,15 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       if (picture.level === "space") {
         const at = new Map<string, THREE.Vector3>();
         addPad(0, -3.2, 1.4, null);
-        const skaziAt = new THREE.Vector3(0, 0.1, -3.2);
+        const skaziAt = new THREE.Vector3(0, discHeight, -3.2);
         at.set(picture.skazi.id, skaziAt);
         placeFigure("skazi", picture.skazi.name, picture.skazi.stuck, skaziAt, 2.0, 1.4, world);
         picture.teams.forEach((team, i) => {
           const x = (i - (picture.teams.length - 1) / 2) * 7;
-          addPad(x, 2.2, 2.2, { kind: "team", teamId: team.id }, islandMat);
+          addPad(x, 2.2, 2.2, { kind: "team", teamId: team.id });
           const lead = team.agents[0];
           if (lead) {
-            const pos = new THREE.Vector3(x, 0.1, 2.2);
+            const pos = new THREE.Vector3(x, discHeight, 2.2);
             at.set(lead.id, pos);
             placeFigure(lead.role, lead.name, lead.stuck, pos, 1.3, 2.2, world);
           }
@@ -236,13 +254,13 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       if (picture.level === "team") {
         const at = new Map<string, THREE.Vector3>();
         addPad(0, -4.2, 1.3, null);
-        const skaziAt = new THREE.Vector3(0, 0.1, -4.2);
+        const skaziAt = new THREE.Vector3(0, discHeight, -4.2);
         at.set(picture.skazi.id, skaziAt);
         placeFigure("skazi", picture.skazi.name, picture.skazi.stuck, skaziAt, 1.7, 1.3, world);
         picture.team.agents.forEach((agent, i) => {
           const x = (i - 2) * 2.7;
           addPad(x, 1.1, 1.2, { kind: "agent", agentId: agent.id });
-          const pos = new THREE.Vector3(x, 0.1, 1.1);
+          const pos = new THREE.Vector3(x, discHeight, 1.1);
           at.set(agent.id, pos);
           placeFigure(agent.role, agent.name, agent.stuck, pos, 1.2, 1.2, world);
         });
@@ -259,7 +277,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
         picture.agent.role,
         picture.agent.name,
         picture.agent.stuck,
-        new THREE.Vector3(0, 0.1, 0),
+        new THREE.Vector3(0, discHeight, 0),
         2.2,
         1.6,
         world,
