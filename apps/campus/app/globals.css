@@ -1,0 +1,120 @@
+@font-face { font-family: Apoc; src: url(/brand/fonts/apocrevelations-light.woff2) format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: Apoc; src: url(/brand/fonts/apocrevelations-bold.woff2) format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: Supreme; src: url(/brand/fonts/supreme-regular.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: Supreme; src: url(/brand/fonts/supreme-medium.woff2) format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #0b0b0d;
+  color: #f5f3ec;
+  font-family: Supreme, "Helvetica Neue", Arial, sans-serif;
+}
+
+.campus-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.campus-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.campus-mark {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.campus-mark img { height: 22px; filter: invert(1); }
+
+.campus-mark .eyebrow {
+  font-family: Supreme, sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a6dcff;
+}
+
+.campus-hud {
+  position: absolute;
+  top: 56px;
+  left: 16px;
+  z-index: 20;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 18px 18px 20px;
+  background: rgba(11, 11, 13, 0.72);
+  border: 1px solid rgba(166, 220, 255, 0.18);
+  color: #f5f3ec;
+}
+
+.campus-hud h1 {
+  margin: 0 0 12px;
+  font-family: Apoc, Palatino, Georgia, serif;
+  font-weight: 300;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: #f5f3ec;
+}
+
+.campus-hud h2 {
+  margin: 0 0 8px;
+  font-family: Apoc, Palatino, Georgia, serif;
+  font-weight: 300;
+  font-size: 20px;
+}
+
+.campus-hud p, .campus-hud li, .campus-hud button, .campus-hud dl {
+  font-family: Supreme, sans-serif;
+  font-size: 14px;
+}
+
+.campus-hud button {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  text-align: left;
+  color: #f5f3ec;
+  background: rgba(16, 18, 25, 0.85);
+  border: 1px solid rgba(245, 243, 236, 0.16);
+  cursor: pointer;
+}
+
+.campus-hud button:hover { border-color: #a6dcff; }
+
+.campus-hud .out {
+  margin-top: 12px;
+  border-color: #9c1919;
+}
+
+.campus-hud .stuck {
+  margin: 8px 0 0;
+  color: #f44b2b;
+}
+
+.campus-hud .lanes {
+  margin: 12px 0 0;
+}
+.campus-hud .lanes div {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 6px;
+}
+
+.campus-hud .lanes dt { color: #a6dcff; }
+.campus-hud .lanes dd { margin: 0; }
+
+.campus-hud .arrows { margin: 10px 0 0; padding-left: 18px; }

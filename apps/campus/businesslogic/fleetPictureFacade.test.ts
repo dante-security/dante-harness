@@ -1,0 +1,36 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { FleetFileFacade } from "../dataaccess/fleetFileFacade.ts";
+import { FleetPictureFacade } from "./fleetPictureFacade.ts";
+
+const fixturePath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../fixtures/fleet.sample.json",
+);
+
+function collectKeys(value: unknown, keys: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectKeys(item, keys);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      keys.add(key);
+      collectKeys(child, keys);
+    }
+  }
+}
+
+describe("FleetPictureFacade", () => {
+  it("picture.hasNoSend", async () => {
+    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
+    const picture = new FleetPictureFacade().picture(snapshot, { level: "island" }, 180);
+    const keys = new Set<string>();
+    collectKeys(picture, keys);
+    assert.equal(keys.has("send"), false);
+    assert.equal(keys.has("approve"), false);
+    assert.equal(keys.has("mail-post"), false);
+  });
+});
