@@ -21,7 +21,7 @@ export class GrokHarnessFacade implements HarnessPort {
       throw new Error("cwd is not under this mission")
     }
     for (const _role of ROLES) {
-      await this.grok_bo.startUntitled(req.missionRoot)
+      this.grok_bo.startUntitled(req.missionRoot)
     }
   }
 

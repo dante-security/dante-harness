@@ -27,13 +27,8 @@ export class GrokSessionBusinessObject {
     return parseGrokTable(result.stdout)
   }
 
-  async startUntitled(cwd: string): Promise<void> {
-    const result = await this.run_(
-      ["grok", "--session-id", randomUUID()],
-      this.timeoutMs_,
-      cwd,
-    )
-    if (result.code !== 0) throw new Error(`grok failed: ${result.stdout}`)
+  startUntitled(cwd: string): void {
+    void this.run_(["grok", "--session-id", randomUUID()], this.timeoutMs_, cwd)
   }
 
   async resume(sessionId: string): Promise<void> {

@@ -113,6 +113,31 @@ a2  2026-12-18  2026-12-18  local  other-skazi
     expect(ids.size).toBe(5)
   })
 
+  it("does not wait for grok start", async () => {
+    const missionRoot = mkdtempSync(join(tmpdir(), "adapters-grok-"))
+    const cwd = join(missionRoot, "wt")
+    mkdirSync(cwd)
+    let started = 0
+    let finished = 0
+    const run: CommandRunner = async (argv) => {
+      if (argv[1] === "--session-id") {
+        started += 1
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        finished += 1
+      }
+      return { code: 0, stdout: "" }
+    }
+    await makeGrok(run).openTeam({
+      missionRoot,
+      name: "adapters",
+      cwd,
+      kind: "grok",
+    })
+    expect(started).toBe(5)
+    expect(finished).toBe(0)
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  })
+
   it("starts, lists, and wakes on the mission root when cwd is a subdirectory", async () => {
     const missionRoot = mkdtempSync(join(tmpdir(), "adapters-grok-"))
     const cwd = join(missionRoot, "wt")
