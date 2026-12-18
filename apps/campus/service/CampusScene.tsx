@@ -161,7 +161,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.maxPolarAngle = Math.PI / 2.15;
-    scene.add(new THREE.HemisphereLight(0xa6dcff, 0x1a1f28, 1.2));
+    scene.add(new THREE.HemisphereLight(0xfff6e8, 0x1a1f28, 1.2));
     const sun = new THREE.DirectionalLight(0xfff6e8, 1.8);
     sun.position.set(-8, 14, -6);
     scene.add(sun);
