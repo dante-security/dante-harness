@@ -111,14 +111,24 @@ function placeFigure(
 
 function mailArrow(from: THREE.Vector3, to: THREE.Vector3, parent: THREE.Group) {
   const origin = from.clone();
-  origin.y = 1.15;
+  origin.y = 1.25;
   const dest = to.clone();
-  dest.y = 1.15;
-  const dir = dest.clone().sub(origin);
-  const length = Math.max(0.4, dir.length() - 0.35);
-  if (length < 0.2) return;
+  dest.y = 1.25;
+  const mid = origin.clone().lerp(dest, 0.5);
+  mid.y = 2.85;
+  const curve = new THREE.QuadraticBezierCurve3(origin, mid, dest);
+  const points = curve.getPoints(28);
+  const line = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(points),
+    new THREE.LineBasicMaterial({ color: 0xa6dcff }),
+  );
+  parent.add(line);
+  const tip = curve.getPoint(0.92);
+  const before = curve.getPoint(0.82);
+  const dir = tip.clone().sub(before);
+  if (dir.length() < 0.05) return;
   dir.normalize();
-  parent.add(new THREE.ArrowHelper(dir, origin, length, 0xa6dcff, 0.32, 0.18));
+  parent.add(new THREE.ArrowHelper(dir, before, 0.42, 0xa6dcff, 0.2, 0.12));
 }
 
 export function CampusScene(props: { picture: Picture; onClick: (click: Click) => void }) {
@@ -246,7 +256,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
           const to = at.get(arrow.to);
           if (from && to) mailArrow(from, to, world);
         }
-        frame(0, 9.5, 13, 0, 0.4, 0.4);
+        frame(0, 8.2, 14.5, 0, 0.7, 0.6);
         return;
       }
       addPad(0, 0, 1.6, null);

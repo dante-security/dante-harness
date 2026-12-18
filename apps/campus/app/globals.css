@@ -60,6 +60,20 @@ html, body {
   color: #f5f3ec;
 }
 
+.campus-hud[data-level="team"] {
+  top: auto;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  width: auto;
+  max-height: 26vh;
+}
+.campus-hud[data-level="team"] button {
+  display: inline-block;
+  width: auto;
+  margin: 0 8px 8px 0;
+}
+
 .campus-hud h1 {
   margin: 0 0 12px;
   font-family: Apoc, Palatino, Georgia, serif;
