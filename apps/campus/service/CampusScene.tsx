@@ -49,19 +49,6 @@ function canvasSprite(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
   return sprite;
 }
 
-function nameSprite(text: string) {
-  return canvasSprite(640, 120, (c) => {
-    c.font = "600 52px Supreme, Helvetica, sans-serif";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.strokeStyle = "#0b0b0d";
-    c.lineWidth = 8;
-    c.strokeText(text, 320, 60);
-    c.fillStyle = "#f5f3ec";
-    c.fillText(text, 320, 60);
-  }, 2.2);
-}
-
 function stuckSprite(text: string) {
   return canvasSprite(640, 120, (c) => {
     c.fillStyle = "rgba(156, 25, 25, 0.9)";
@@ -86,12 +73,10 @@ function placeFigure(
   const stand = new THREE.Group();
   stand.position.copy(at);
   parent.add(stand);
-  const tag = nameSprite(name);
-  tag.position.y = height + 0.35;
-  stand.add(tag);
+  void name;
   if (stuck) {
     const badge = stuckSprite(stuck);
-    badge.position.y = height + 0.85;
+    badge.position.y = height + 1.05;
     stand.add(badge);
   }
   loadFigure(role)
@@ -153,11 +138,6 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0b0d);
-    new THREE.TextureLoader().load("/brand/scenes/sky-texture.webp", (tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      scene.background = tex;
-    });
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
     camera.position.set(0, 10, 18);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -169,8 +149,20 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     scene.add(sun);
 
     const discSide = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.9 });
-    const discTop = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.32 });
+    const discTop = new THREE.MeshStandardMaterial({
+      color: "#2a221c",
+      roughness: 0.88,
+      metalness: 0.12,
+      envMapIntensity: 0.55,
+    });
     const discHeight = 0.36;
+    new THREE.TextureLoader().load("/brand/scenes/sky-texture.webp", (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      scene.background = tex;
+      discTop.envMap = tex;
+      discTop.needsUpdate = true;
+    });
 
     const world = new THREE.Group();
     scene.add(world);
@@ -224,9 +216,6 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
           const x = (i - (picture.spaces.length - 1) / 2) * span;
           addPad(x, 0, 3.2, { kind: "space", spaceId: space.id });
           placeFigure("skazi", space.skaziName, null, new THREE.Vector3(x, discHeight, 0), 1.8, 3.2, world);
-          const label = nameSprite(space.label);
-          label.position.set(x, 2.5, 2.2);
-          world.add(label);
         });
         frame(0, 12, 20, 0, 0.4, 0);
         return;
@@ -246,9 +235,6 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
             at.set(lead.id, pos);
             placeFigure(lead.role, lead.name, lead.stuck, pos, 1.3, 2.2, world);
           }
-          const label = nameSprite(team.name);
-          label.position.set(x, 2.2, 3.6);
-          world.add(label);
         });
         frame(0, 10, 18, 0, 0.5, 0);
         return;

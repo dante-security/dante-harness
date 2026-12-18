@@ -54,10 +54,11 @@ html, body {
   width: min(280px, calc(100vw - 32px));
   max-height: calc(100vh - 72px);
   overflow: auto;
-  padding: 0;
-  background: transparent;
+  padding: 16px 18px 20px;
+  background: #0b0b0d;
   border: none;
   color: #f5f3ec;
+  font-family: Supreme, "Helvetica Neue", Arial, sans-serif;
 }
 
 .campus-hud h1 {
