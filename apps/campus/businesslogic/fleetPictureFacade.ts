@@ -124,6 +124,5 @@ function taskValue(agent: AgentPose): string {
 }
 
 function shipValue(agent: AgentPose): string {
-  const parts = [agent.ship.pr, agent.ship.tip].filter((part): part is string => part != null);
-  return parts.join(" · ");
+  return agent.ship.pr ? "open" : "—";
 }

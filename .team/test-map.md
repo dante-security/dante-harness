@@ -27,5 +27,6 @@
 | Island picture holds every space, team, and person | `picture.worldHoldsEveryone` |
 | From the wide shot, a person click opens that card | `drill.personFromWide` |
 | Wide camera keeps a person as a body | `layout.wideShotKeepsABody` |
+| Ship lane is the word open, or a dash, never the URL | `shipLane.openNotTheUrl` |
 
 Browser, desktop 1440×900, fixture page: island both spaces → space-harness → spine → spine-sec (stuck + four lanes) → back → campus → campus-eng (no stuck). No send or approve control.

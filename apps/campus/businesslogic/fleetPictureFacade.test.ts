@@ -48,4 +48,25 @@ describe("FleetPictureFacade", () => {
     assert.equal(harness.teams[0].agents.find((agent) => agent.role === "sec")?.state, "stuck");
     assert.equal(picture.spaces[1].teams[0].id, "docs");
   });
+
+  it("shipLane.openNotTheUrl", async () => {
+    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
+    const pictures = new FleetPictureFacade();
+    const open = pictures.picture(
+      snapshot,
+      { level: "agent", spaceId: "space-quiet", teamId: "docs", agentId: "docs-tm" },
+      180,
+    );
+    assert.equal(open.level, "agent");
+    if (open.level !== "agent") return;
+    assert.equal(open.agent.lanes.find((lane) => lane.label === "Ship")?.value, "open");
+    const closed = pictures.picture(
+      snapshot,
+      { level: "agent", spaceId: "space-harness", teamId: "spine", agentId: "spine-sec" },
+      180,
+    );
+    assert.equal(closed.level, "agent");
+    if (closed.level !== "agent") return;
+    assert.equal(closed.agent.lanes.find((lane) => lane.label === "Ship")?.value, "—");
+  });
 });
