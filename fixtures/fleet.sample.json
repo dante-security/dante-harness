@@ -1,0 +1,259 @@
+{
+  "asOf": "2026-12-18T12:00:00.000Z",
+  "session": "coding",
+  "spaces": [
+    {
+      "id": "space-harness",
+      "label": "Dante Harness",
+      "skazi": {
+        "id": "skazi-harness",
+        "role": "skazi",
+        "name": "skazi-harness",
+        "live": "working",
+        "mail": "waiting",
+        "mailWith": "campus-tm",
+        "mailLine": "Campus grill: confirm the four click levels.",
+        "task": { "phase": "work", "n": 7, "of": 11, "name": "Work" },
+        "ship": { "pr": null, "tip": null }
+      },
+      "teams": [
+        {
+          "id": "spine",
+          "name": "spine",
+          "task": "Core types, bus, and flows",
+          "agents": [
+            {
+              "id": "spine-tm",
+              "role": "tm",
+              "name": "spine-tm",
+              "live": "working",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "build", "n": 7, "of": 13, "name": "Build" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "spine-arch",
+              "role": "arch",
+              "name": "spine-arch",
+              "live": "idle",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "FleetSnapshot is the only snapshot type.",
+              "task": { "phase": "build", "n": 7, "of": 13, "name": "Build" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "spine-eng",
+              "role": "eng",
+              "name": "spine-eng",
+              "live": "working",
+              "mail": "sending",
+              "mailWith": "spine-tm",
+              "mailLine": "Bus round-trip test is red.",
+              "task": { "phase": "build", "n": 7, "of": 13, "name": "Build" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "spine-cr",
+              "role": "cr",
+              "name": "spine-cr",
+              "live": "idle",
+              "mail": "waiting",
+              "mailWith": "spine-eng",
+              "mailLine": "Waiting on the bus test.",
+              "task": { "phase": "review", "n": 9, "of": 13, "name": "Clean" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "spine-sec",
+              "role": "sec",
+              "name": "spine-sec",
+              "live": "blocked",
+              "mail": "need-you",
+              "mailWith": "spine-tm",
+              "mailLine": "Redis URL must come from config, not the code.",
+              "task": { "phase": "review", "n": 9, "of": 13, "name": "Clean" },
+              "ship": { "pr": null, "tip": null }
+            }
+          ],
+          "mail": [
+            {
+              "from": "spine-eng",
+              "to": "spine-tm",
+              "kind": "progress",
+              "line": "Bus round-trip test is red.",
+              "at": "2026-12-18T11:58:00.000Z"
+            },
+            {
+              "from": "spine-sec",
+              "to": "spine-tm",
+              "kind": "escalate",
+              "line": "Redis URL must come from config, not the code.",
+              "at": "2026-12-18T11:59:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "campus",
+          "name": "campus",
+          "task": "Fleet picture",
+          "agents": [
+            {
+              "id": "campus-tm",
+              "role": "tm",
+              "name": "campus-tm",
+              "live": "with-you",
+              "mail": "need-you",
+              "mailWith": "skazi-harness",
+              "mailLine": "Need a pass on the click levels.",
+              "task": { "phase": "align", "n": 2, "of": 13, "name": "Align" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "campus-arch",
+              "role": "arch",
+              "name": "campus-arch",
+              "live": "working",
+              "mail": "sending",
+              "mailWith": "campus-tm",
+              "mailLine": "One scene, four depths.",
+              "task": { "phase": "align", "n": 2, "of": 13, "name": "Align" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "campus-eng",
+              "role": "eng",
+              "name": "campus-eng",
+              "live": "idle",
+              "mail": "waiting",
+              "mailWith": "campus-arch",
+              "mailLine": "Waiting on the scene design.",
+              "task": { "phase": "align", "n": 2, "of": 13, "name": "Align" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "campus-cr",
+              "role": "cr",
+              "name": "campus-cr",
+              "live": "done",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "land", "n": 1, "of": 13, "name": "Land" },
+              "ship": { "pr": null, "tip": null }
+            },
+            {
+              "id": "campus-sec",
+              "role": "sec",
+              "name": "campus-sec",
+              "live": "idle",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "No send API. Read only.",
+              "task": { "phase": "land", "n": 1, "of": 13, "name": "Land" },
+              "ship": { "pr": null, "tip": null }
+            }
+          ],
+          "mail": [
+            {
+              "from": "campus-tm",
+              "to": "skazi-harness",
+              "kind": "question",
+              "line": "Need a pass on the click levels.",
+              "at": "2026-12-18T11:57:00.000Z"
+            },
+            {
+              "from": "campus-arch",
+              "to": "campus-tm",
+              "kind": "design",
+              "line": "One scene, four depths.",
+              "at": "2026-12-18T11:57:30.000Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "space-quiet",
+      "label": "Quiet mission",
+      "skazi": {
+        "id": "skazi-quiet",
+        "role": "skazi",
+        "name": "skazi-quiet",
+        "live": "idle",
+        "mail": "quiet",
+        "mailWith": null,
+        "mailLine": "",
+        "task": { "phase": "intake", "n": 2, "of": 11, "name": "Intake" },
+        "ship": { "pr": "https://example.com/pull/12", "tip": "abc12345" }
+      },
+      "teams": [
+        {
+          "id": "docs",
+          "name": "docs",
+          "task": "Write the README",
+          "agents": [
+            {
+              "id": "docs-tm",
+              "role": "tm",
+              "name": "docs-tm",
+              "live": "done",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "checkpoint", "n": 13, "of": 13, "name": "Checkpoint" },
+              "ship": { "pr": "https://example.com/pull/12", "tip": "abc12345" }
+            },
+            {
+              "id": "docs-arch",
+              "role": "arch",
+              "name": "docs-arch",
+              "live": "done",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "checkpoint", "n": 13, "of": 13, "name": "Checkpoint" },
+              "ship": { "pr": "https://example.com/pull/12", "tip": "abc12345" }
+            },
+            {
+              "id": "docs-eng",
+              "role": "eng",
+              "name": "docs-eng",
+              "live": "done",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "checkpoint", "n": 13, "of": 13, "name": "Checkpoint" },
+              "ship": { "pr": "https://example.com/pull/12", "tip": "abc12345" }
+            },
+            {
+              "id": "docs-cr",
+              "role": "cr",
+              "name": "docs-cr",
+              "live": "done",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "checkpoint", "n": 13, "of": 13, "name": "Checkpoint" },
+              "ship": { "pr": "https://example.com/pull/12", "tip": "abc12345" }
+            },
+            {
+              "id": "docs-sec",
+              "role": "sec",
+              "name": "docs-sec",
+              "live": "done",
+              "mail": "quiet",
+              "mailWith": null,
+              "mailLine": "",
+              "task": { "phase": "checkpoint", "n": 13, "of": 13, "name": "Checkpoint" },
+              "ship": { "pr": "https://example.com/pull/12", "tip": "abc12345" }
+            }
+          ],
+          "mail": []
+        }
+      ]
+    }
+  ]
+}
