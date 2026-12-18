@@ -1,0 +1,21 @@
+{
+  "name": "@dante-harness/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "dante-harness bin. Prints a snapshot and a phase. Playbook gate waits on packages/playbook.",
+  "type": "module",
+  "bin": {
+    "dante-harness": "./src/main.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter spec $(find src -name '*.test.ts' | sort)"
+  },
+  "dependencies": {
+    "@dante-harness/bus": "workspace:*",
+    "@dante-harness/core": "workspace:*",
+    "@dante-harness/flows": "workspace:*"
+  }
+}
