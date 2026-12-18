@@ -61,7 +61,7 @@ Every agent has four facts. They come from four owners. Nobody infers one from a
 
 Mail is not proof they are working. A busy pane is not the playbook step. A pull request is not "done thinking".
 
-`stuck` is a caption, not a fifth lane. Show it when live is `idle` or `blocked` and mail is `waiting` or `need-you`. The wait limit lives in config (`stuck_after_s`, source: product default 180). The caption says which lanes produced it.
+`stuck` is a caption, not a fifth lane, and not a field on the snapshot. `blocked` plus `need-you` shows it immediately, because a person is already blocking that agent. `idle` plus `waiting` shows it only when the snapshot time minus that agent's newest mail-edge time is at least `stuck_after_s` (product default 180, source: product default). No mail edge means the wait is unknown, so no caption. The caption names the two lanes that produced it. The scene reads the number from config. It does not inline it.
 
 ## Fleet snapshot
 
