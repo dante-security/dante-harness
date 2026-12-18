@@ -1,6 +1,7 @@
 import type { Live, Role } from "./fleet.ts";
 
 export type Click =
+  | { kind: "island" }
   | { kind: "space"; spaceId: string }
   | { kind: "team"; teamId: string }
   | { kind: "agent"; agentId: string }
@@ -28,6 +29,10 @@ export type TeamPicture = {
   task: string;
   agents: AgentPicture[];
   arrows: MailArrow[];
+  workingTeams: number;
+  withYouTeams: number;
+  waitingTeams: number;
+  stuckTeams: number;
 };
 
 export type IslandSpace = {
@@ -47,5 +52,5 @@ export type IslandSpace = {
 export type Picture =
   | { level: "island"; spaces: IslandSpace[] }
   | { level: "space"; spaceId: string; label: string; skazi: AgentPicture; teams: TeamPicture[] }
-  | { level: "team"; spaceId: string; skazi: AgentPicture; team: TeamPicture }
-  | { level: "agent"; spaceId: string; teamId: string; agent: AgentPicture };
+  | { level: "team"; spaceId: string; spaceLabel: string; skazi: AgentPicture; team: TeamPicture }
+  | { level: "agent"; spaceId: string; spaceLabel: string; teamId: string; teamName: string; agent: AgentPicture };

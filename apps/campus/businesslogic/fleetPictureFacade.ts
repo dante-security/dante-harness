@@ -49,6 +49,7 @@ export class FleetPictureFacade {
       return {
         level: "team",
         spaceId: space.id,
+        spaceLabel: space.label,
         skazi: this.skaziPicture(space, snapshot.asOf, stuckAfterS),
         team: this.teamPicture(team, snapshot.asOf, stuckAfterS),
       };
@@ -57,7 +58,9 @@ export class FleetPictureFacade {
     return {
       level: "agent",
       spaceId: space.id,
+      spaceLabel: space.label,
       teamId: team.id,
+      teamName: team.name,
       agent: this.agentPicture(member, team.mail, snapshot.asOf, stuckAfterS),
     };
   }
@@ -75,12 +78,17 @@ export class FleetPictureFacade {
     const ordered = ROLE_ORDER.map((role) => team.agents.find((member) => member.role === role)).filter(
       (member): member is AgentPose => member != null,
     );
+    const counts = new IslandRollupBusinessObject(this.stuckCaption_bo, asOf).teamCounts(
+      team,
+      stuckAfterS,
+    );
     return {
       id: team.id,
       name: team.name,
       task: team.task,
       agents: ordered.map((member) => this.agentPicture(member, team.mail, asOf, stuckAfterS)),
       arrows: team.mail.map((edge) => ({ from: edge.from, to: edge.to, line: edge.line })),
+      ...counts,
     };
   }
 

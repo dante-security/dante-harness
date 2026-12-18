@@ -42,6 +42,16 @@ export class IslandRollupBusinessObject {
     };
   }
 
+  teamCounts(team: TeamPose, stuckAfterS: number) {
+    const buckets = this.teamBuckets(team, stuckAfterS);
+    return {
+      workingTeams: buckets.working ? 1 : 0,
+      withYouTeams: buckets.withYou ? 1 : 0,
+      waitingTeams: buckets.waiting ? 1 : 0,
+      stuckTeams: buckets.stuck ? 1 : 0,
+    };
+  }
+
   private teamBuckets(team: TeamPose, stuckAfterS: number) {
     let working = false;
     let withYou = false;

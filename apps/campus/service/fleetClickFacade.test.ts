@@ -88,6 +88,27 @@ describe("FleetClickFacade", () => {
     assert.equal(picture.agent.stuck, "Stuck: live is blocked, mail is need-you.");
   });
 
+  it("drill.trailJumps", async () => {
+    const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
+    const clicks = new FleetClickFacade();
+    const person = {
+      level: "agent" as const,
+      spaceId: "space-harness",
+      teamId: "campus",
+      agentId: "campus-eng",
+    };
+    assert.equal(clicks.apply(snapshot, person, { kind: "island" }, 180).selection.level, "island");
+    assert.deepEqual(
+      clicks.apply(snapshot, person, { kind: "space", spaceId: "space-harness" }, 180).selection,
+      { level: "space", spaceId: "space-harness" },
+    );
+    assert.deepEqual(clicks.apply(snapshot, person, { kind: "out" }, 180).selection, {
+      level: "team",
+      spaceId: "space-harness",
+      teamId: "campus",
+    });
+  });
+
   it("drill.campusEng", async () => {
     const snapshot = await new FleetFileFacade().loadFleet(fixturePath);
     const clicks = new FleetClickFacade();

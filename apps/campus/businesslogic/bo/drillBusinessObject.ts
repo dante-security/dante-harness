@@ -4,6 +4,7 @@ import type { Click } from "../../commons/picture.ts";
 export class DrillBusinessObject {
   move(selection: Selection, click: Click, snapshot: FleetSnapshot): Selection {
     if (click.kind === "out") return this.stepOut(selection);
+    if (click.kind === "island") return { level: "island" };
     if (click.kind === "space") return this.intoSpace(selection, click.spaceId, snapshot);
     if (click.kind === "team") return this.intoTeam(selection, click.teamId, snapshot);
     return this.intoAgent(selection, click.agentId, snapshot);
@@ -23,13 +24,12 @@ export class DrillBusinessObject {
   }
 
   private intoSpace(selection: Selection, spaceId: string, snapshot: FleetSnapshot): Selection {
-    if (selection.level !== "island") return selection;
     if (!snapshot.spaces.some((space) => space.id === spaceId)) return selection;
     return { level: "space", spaceId };
   }
 
   private intoTeam(selection: Selection, teamId: string, snapshot: FleetSnapshot): Selection {
-    if (selection.level !== "space") return selection;
+    if (selection.level === "island") return selection;
     const space = snapshot.spaces.find((item) => item.id === selection.spaceId);
     if (!space?.teams.some((team) => team.id === teamId)) return selection;
     return { level: "team", spaceId: selection.spaceId, teamId };

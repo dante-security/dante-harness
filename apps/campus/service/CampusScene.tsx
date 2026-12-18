@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Click, Picture } from "../commons/picture.ts";
 import { teamCountLabel } from "./teamCountLabel.ts";
 import { standOnPad } from "./standOnPad.ts";
+import { countLines, stateWord } from "./panelWords.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
@@ -49,15 +50,16 @@ function canvasSprite(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
 }
 
 function nameSprite(text: string) {
-  return canvasSprite(512, 96, (c) => {
-    c.fillStyle = "rgba(11, 11, 13, 0.78)";
-    c.fillRect(0, 0, 512, 96);
-    c.fillStyle = "#f5f3ec";
-    c.font = "600 36px Supreme, Helvetica, sans-serif";
+  return canvasSprite(640, 120, (c) => {
+    c.font = "600 52px Supreme, Helvetica, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(text, 256, 48);
-  }, 1.6);
+    c.strokeStyle = "#0b0b0d";
+    c.lineWidth = 8;
+    c.strokeText(text, 320, 60);
+    c.fillStyle = "#f5f3ec";
+    c.fillText(text, 320, 60);
+  }, 2.2);
 }
 
 function stuckSprite(text: string) {
@@ -342,19 +344,62 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
   );
 }
 
+function Trail(props: {
+  picture: Picture;
+  onClick: (click: Click) => void;
+}) {
+  const { picture, onClick } = props;
+  const spaceLabel =
+    picture.level === "space" ? picture.label : picture.level === "island" ? null : picture.spaceLabel;
+  const spaceId = picture.level === "island" ? null : picture.spaceId;
+  const teamName =
+    picture.level === "team" ? picture.team.name : picture.level === "agent" ? picture.teamName : null;
+  const teamId =
+    picture.level === "team" ? picture.team.id : picture.level === "agent" ? picture.teamId : null;
+  const person = picture.level === "agent" ? picture.agent.name : null;
+  return (
+    <nav className="trail">
+      <button type="button" data-trail="island" onClick={() => onClick({ kind: "island" })}>
+        Fleet
+      </button>
+      {spaceLabel && spaceId ? (
+        <>
+          {" / "}
+          <button type="button" data-space={spaceId} onClick={() => onClick({ kind: "space", spaceId })}>
+            {spaceLabel}
+          </button>
+        </>
+      ) : null}
+      {teamName && teamId ? (
+        <>
+          {" / "}
+          <button type="button" data-team={teamId} onClick={() => onClick({ kind: "team", teamId })}>
+            {teamName}
+          </button>
+        </>
+      ) : null}
+      {person ? <> / {person}</> : null}
+      {picture.level !== "island" ? (
+        <>
+          {" · "}
+          <button type="button" data-out="true" onClick={() => onClick({ kind: "out" })}>
+            Back
+          </button>
+        </>
+      ) : null}
+    </nav>
+  );
+}
+
 function Hud(props: { picture: Picture; onClick: (click: Click) => void }) {
   const { picture, onClick } = props;
   return (
     <aside className="campus-hud" data-level={picture.level}>
+      <Trail picture={picture} onClick={onClick} />
       {picture.level === "island" ? <IslandHud picture={picture} onClick={onClick} /> : null}
       {picture.level === "space" ? <SpaceHud picture={picture} onClick={onClick} /> : null}
       {picture.level === "team" ? <TeamHud picture={picture} onClick={onClick} /> : null}
       {picture.level === "agent" ? <AgentHud picture={picture} /> : null}
-      {picture.level !== "island" ? (
-        <button className="out" data-out="true" type="button" onClick={() => onClick({ kind: "out" })}>
-          Back
-        </button>
-      ) : null}
     </aside>
   );
 }
@@ -365,25 +410,18 @@ function IslandHud(props: {
 }) {
   return (
     <>
-      <h1>Fleet</h1>
       {props.picture.spaces.map((space) => (
-        <button
-          key={space.id}
-          type="button"
-          data-space={space.id}
-          onClick={() => props.onClick({ kind: "space", spaceId: space.id })}
-        >
-          <strong>{space.label}</strong>
-          <div>
-            {space.skaziName} {space.skaziLive} · {teamCountLabel(space.teamCount)}
-          </div>
-          <div>
-            working {space.workingTeams} · with-you {space.withYouTeams} · waiting {space.waitingTeams} ·
-            stuck {space.stuckTeams}
-          </div>
-          {space.doneTeamNames.length ? <div>done {space.doneTeamNames.join(", ")}</div> : null}
-          {space.shipStamp ? <div>ship {space.shipStamp}</div> : null}
-        </button>
+        <div className="item" key={space.id}>
+          <button type="button" data-space={space.id} onClick={() => props.onClick({ kind: "space", spaceId: space.id })}>
+            {space.label}
+          </button>
+          <p>{teamCountLabel(space.teamCount)}</p>
+          {countLines(space).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {space.doneTeamNames.length ? <p>done {space.doneTeamNames.join(", ")}</p> : null}
+          {space.shipStamp ? <p>{space.shipStamp}</p> : null}
+        </div>
       ))}
     </>
   );
@@ -393,24 +431,19 @@ function SpaceHud(props: {
   picture: Extract<Picture, { level: "space" }>;
   onClick: (click: Click) => void;
 }) {
-  const waitingOn = props.picture.skazi.mailWith
-    ? `waiting on ${props.picture.skazi.mailWith}`
-    : props.picture.skazi.mail;
   return (
     <>
-      <h1>{props.picture.label}</h1>
-      <p>
-        {props.picture.skazi.name} {waitingOn}
-      </p>
+      <p>{props.picture.skazi.name}</p>
+      {props.picture.skazi.mailWith ? <p>Waiting on {props.picture.skazi.mailWith}</p> : null}
       {props.picture.teams.map((team) => (
-        <button
-          key={team.id}
-          type="button"
-          data-team={team.id}
-          onClick={() => props.onClick({ kind: "team", teamId: team.id })}
-        >
-          {team.name} · {team.task}
-        </button>
+        <div className="item" key={team.id}>
+          <button type="button" data-team={team.id} onClick={() => props.onClick({ kind: "team", teamId: team.id })}>
+            {team.name}
+          </button>
+          {countLines(team).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
       ))}
     </>
   );
@@ -422,17 +455,18 @@ function TeamHud(props: {
 }) {
   return (
     <>
-      <h1>{props.picture.team.name}</h1>
-      <p>{props.picture.team.task}</p>
       {props.picture.team.agents.map((agent) => (
-        <button
-          key={agent.id}
-          type="button"
-          data-agent={agent.id}
-          onClick={() => props.onClick({ kind: "agent", agentId: agent.id })}
-        >
-          {agent.name} · live {agent.live} · mail {agent.mail}
-        </button>
+        <div className="item" key={agent.id}>
+          <button
+            type="button"
+            data-agent={agent.id}
+            onClick={() => props.onClick({ kind: "agent", agentId: agent.id })}
+          >
+            {agent.name}
+          </button>
+          <p>{stateWord(agent)}</p>
+          {agent.mailLine ? <p>{agent.mailLine}</p> : null}
+        </div>
       ))}
     </>
   );
@@ -440,15 +474,20 @@ function TeamHud(props: {
 
 function AgentHud(props: { picture: Extract<Picture, { level: "agent" }> }) {
   const agent = props.picture.agent;
+  const laneTitle: Record<string, string> = {
+    Live: "Live",
+    Mail: "Mail",
+    Task: "Step",
+    Ship: "Pull request",
+  };
   return (
     <>
-      <h1>{agent.name}</h1>
-      {agent.mailWith ? <p>waiting on {agent.mailWith}</p> : null}
+      {agent.mailWith ? <p>Waiting on {agent.mailWith}</p> : null}
       {agent.mailLine ? <p>{agent.mailLine}</p> : null}
       <dl className="lanes">
         {agent.lanes.map((lane) => (
           <div key={lane.label}>
-            <dt>{lane.label}</dt>
+            <dt>{laneTitle[lane.label]}</dt>
             <dd>{lane.value || "—"}</dd>
           </div>
         ))}

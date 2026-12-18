@@ -47,31 +47,17 @@ html, body {
 
 .campus-hud {
   position: absolute;
-  top: 56px;
-  right: 16px;
-  left: auto;
-  z-index: 20;
-  width: min(380px, calc(100vw - 32px));
-  max-height: calc(100vh - 80px);
-  overflow: auto;
-  padding: 18px 18px 20px;
-  background: rgba(11, 11, 13, 0.72);
-  border: 1px solid rgba(166, 220, 255, 0.18);
-  color: #f5f3ec;
-}
-
-.campus-hud[data-level="team"] {
-  top: auto;
-  bottom: 16px;
+  top: 52px;
   left: 16px;
-  right: 16px;
-  width: auto;
-  max-height: 26vh;
-}
-.campus-hud[data-level="team"] button {
-  display: inline-block;
-  width: auto;
-  margin: 0 8px 8px 0;
+  right: auto;
+  z-index: 20;
+  width: min(280px, calc(100vw - 32px));
+  max-height: calc(100vh - 72px);
+  overflow: auto;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: #f5f3ec;
 }
 
 .campus-hud h1 {
@@ -83,35 +69,36 @@ html, body {
   color: #f5f3ec;
 }
 
-.campus-hud h2 {
-  margin: 0 0 8px;
-  font-family: Apoc, Palatino, Georgia, serif;
-  font-weight: 300;
-  font-size: 20px;
+.campus-hud p, .campus-hud li, .campus-hud button, .campus-hud dl, .campus-hud .trail {
+  font-family: Supreme, sans-serif;
+  font-size: 15px;
 }
 
-.campus-hud p, .campus-hud li, .campus-hud button, .campus-hud dl {
-  font-family: Supreme, sans-serif;
-  font-size: 14px;
+.campus-hud .trail {
+  margin: 0 0 18px;
 }
 
 .campus-hud button {
-  display: block;
-  width: 100%;
-  margin: 0 0 8px;
-  padding: 10px 12px;
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
   text-align: left;
   color: #f5f3ec;
-  background: rgba(16, 18, 25, 0.85);
-  border: 1px solid rgba(245, 243, 236, 0.16);
+  background: none;
+  border: none;
   cursor: pointer;
+  font: inherit;
 }
 
-.campus-hud button:hover { border-color: #a6dcff; }
+.campus-hud button:hover { color: #fff6e8; }
 
-.campus-hud .out {
-  margin-top: 12px;
-  border-color: #9c1919;
+.campus-hud .item {
+  margin: 0 0 16px;
+}
+
+.campus-hud .item p {
+  margin: 4px 0 0;
 }
 
 .campus-hud .stuck {
