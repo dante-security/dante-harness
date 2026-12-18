@@ -21,7 +21,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="campus-mark" aria-hidden>
           <img src="/brand/dante-logo-ink.svg" alt="" height={22} />
-          <span className="eyebrow">Campus</span>
         </div>
         {children}
       </body>

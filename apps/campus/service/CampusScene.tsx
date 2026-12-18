@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Click, Picture } from "../commons/picture.ts";
+import { teamCountLabel } from "./teamCountLabel.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
@@ -23,13 +24,7 @@ function loadFigure(role: string): Promise<THREE.Object3D> {
   if (!spec) return Promise.reject(new Error(role));
   if (!sources[role]) {
     sources[role] = new Promise((resolve, reject) => {
-      const done = (obj: THREE.Object3D) => {
-        obj.traverse((node) => {
-          const mesh = node as THREE.Mesh;
-          if (mesh.isMesh && mesh.geometry) mesh.geometry.userData.keep = true;
-        });
-        resolve(obj);
-      };
+      const done = (obj: THREE.Object3D) => resolve(obj);
       if (spec.fbx) new FBXLoader().load(spec.url, done, undefined, reject);
       else new GLTFLoader().load(spec.url, (gltf) => done(gltf.scene), undefined, reject);
     });
@@ -37,17 +32,87 @@ function loadFigure(role: string): Promise<THREE.Object3D> {
   return sources[role];
 }
 
-function placeFigure(role: string, at: THREE.Vector3, scale: number, parent: THREE.Group) {
+function seatOnPad(model: THREE.Object3D, height: number, padRadius: number) {
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  let scale = height / Math.max(0.001, size.y);
+  const xz = Math.max(size.x, size.z) * scale;
+  const maxXz = padRadius * 1.15;
+  if (xz > maxXz) scale *= maxXz / xz;
+  model.scale.multiplyScalar(scale);
+  model.updateMatrixWorld(true);
+  box.setFromObject(model);
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.x -= center.x;
+  model.position.z -= center.z;
+  model.position.y -= box.min.y;
+}
+
+function canvasSprite(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, scale: number) {
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext("2d");
+  if (!c) return new THREE.Sprite();
+  draw(c);
+  const tx = new THREE.CanvasTexture(cv);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+  sprite.scale.set(scale, (h / w) * scale, 1);
+  sprite.renderOrder = 2;
+  return sprite;
+}
+
+function nameSprite(text: string) {
+  return canvasSprite(512, 96, (c) => {
+    c.fillStyle = "rgba(11, 11, 13, 0.78)";
+    c.fillRect(0, 0, 512, 96);
+    c.fillStyle = "#f5f3ec";
+    c.font = "600 36px Supreme, Helvetica, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(text, 256, 48);
+  }, 1.6);
+}
+
+function stuckSprite(text: string) {
+  return canvasSprite(640, 120, (c) => {
+    c.fillStyle = "rgba(156, 25, 25, 0.9)";
+    c.fillRect(0, 0, 640, 120);
+    c.fillStyle = "#f5f3ec";
+    c.font = "600 28px Supreme, Helvetica, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(text, 320, 60);
+  }, 2.1);
+}
+
+function placeFigure(
+  role: string,
+  name: string,
+  stuck: string | null,
+  at: THREE.Vector3,
+  height: number,
+  padRadius: number,
+  parent: THREE.Group,
+) {
   const stand = new THREE.Group();
   stand.position.copy(at);
   parent.add(stand);
+  const tag = nameSprite(name);
+  tag.position.y = height + 0.35;
+  stand.add(tag);
+  if (stuck) {
+    const badge = stuckSprite(stuck);
+    badge.position.y = height + 0.85;
+    stand.add(badge);
+  }
   loadFigure(role)
     .then((src) => {
       const model = src.clone(true);
-      const box = new THREE.Box3().setFromObject(model);
-      const height = Math.max(0.001, box.max.y - box.min.y);
-      model.scale.multiplyScalar(scale / height);
-      model.position.y = -box.min.y * (scale / height);
+      seatOnPad(model, height, padRadius);
+      if (role === "tm") model.position.z += padRadius * 0.35;
       stand.add(model);
     })
     .catch(() => {
@@ -59,6 +124,18 @@ function placeFigure(role: string, at: THREE.Vector3, scale: number, parent: THR
       stand.add(fallback);
     });
   return stand;
+}
+
+function mailArrow(from: THREE.Vector3, to: THREE.Vector3, parent: THREE.Group) {
+  const origin = from.clone();
+  origin.y = 1.15;
+  const dest = to.clone();
+  dest.y = 1.15;
+  const dir = dest.clone().sub(origin);
+  const length = Math.max(0.4, dir.length() - 0.35);
+  if (length < 0.2) return;
+  dir.normalize();
+  parent.add(new THREE.ArrowHelper(dir, origin, length, 0xa6dcff, 0.32, 0.18));
 }
 
 export function CampusScene(props: { picture: Picture; onClick: (click: Click) => void }) {
@@ -75,29 +152,30 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const hostEl = el;
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setClearColor(0x0b0b0d);
+    renderer.setClearColor(0x243044);
     renderer.domElement.style.display = "block";
     hostEl.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0b0d);
+    scene.background = new THREE.Color(0x385b86);
     new THREE.TextureLoader().load("/brand/scenes/sky-texture.webp", (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.mapping = THREE.EquirectangularReflectionMapping;
       scene.background = tex;
     });
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
-    camera.position.set(0, 7, 14);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+    camera.position.set(0, 10, 18);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
-    controls.maxPolarAngle = Math.PI / 2.1;
-    scene.add(new THREE.HemisphereLight(0xa6dcff, 0x0b0b0d, 1.1));
+    controls.maxPolarAngle = Math.PI / 2.15;
+    scene.add(new THREE.HemisphereLight(0xa6dcff, 0x1a1f28, 1.2));
     const sun = new THREE.DirectionalLight(0xfff6e8, 1.8);
     sun.position.set(-8, 14, -6);
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(40, 64),
-      new THREE.MeshStandardMaterial({ color: "#101219", roughness: 1 }),
+      new THREE.CircleGeometry(48, 64),
+      new THREE.MeshStandardMaterial({ color: "#243044", roughness: 1 }),
     );
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
@@ -105,64 +183,100 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const world = new THREE.Group();
     scene.add(world);
     const pickables: THREE.Object3D[] = [];
-    const padGeo = new THREE.CylinderGeometry(1.4, 1.4, 0.08, 32);
-    const padMat = new THREE.MeshStandardMaterial({ color: "#1c2430", roughness: 0.8 });
+    const padMat = new THREE.MeshStandardMaterial({ color: "#3a4a5c", roughness: 0.75 });
+    const islandMat = new THREE.MeshStandardMaterial({ color: "#4a5d73", roughness: 0.7 });
 
     function clearWorld() {
-      while (world.children.length) {
-        const child = world.children[0];
-        world.remove(child);
-      }
+      while (world.children.length) world.remove(world.children[0]);
       pickables.length = 0;
     }
 
-    function addPad(x: number, z: number, click: Click) {
-      const pad = new THREE.Mesh(padGeo, padMat);
-      pad.position.set(x, 0.04, z);
-      pad.userData.click = click;
+    function addPad(x: number, z: number, radius: number, click: Click | null, mat = padMat) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.1, 40), mat);
+      pad.position.set(x, 0.05, z);
+      if (click) {
+        pad.userData.click = click;
+        pickables.push(pad);
+      }
       world.add(pad);
-      pickables.push(pad);
       return pad;
+    }
+
+    function frame(x: number, y: number, z: number, tx: number, ty: number, tz: number) {
+      camera.position.set(x, y, z);
+      controls.target.set(tx, ty, tz);
+      controls.update();
     }
 
     function paint(picture: Picture) {
       clearWorld();
       if (picture.level === "island") {
+        const span = 9;
         picture.spaces.forEach((space, i) => {
-          const x = (i - (picture.spaces.length - 1) / 2) * 6;
-          addPad(x, 0, { kind: "space", spaceId: space.id });
-          placeFigure("skazi", new THREE.Vector3(x, 0.08, 0), 1.6, world);
+          const x = (i - (picture.spaces.length - 1) / 2) * span;
+          addPad(x, 0, 3.2, { kind: "space", spaceId: space.id }, islandMat);
+          placeFigure("skazi", space.skaziName, null, new THREE.Vector3(x, 0.1, 0), 1.8, 3.2, world);
+          const label = nameSprite(space.label);
+          label.position.set(x, 2.5, 2.2);
+          world.add(label);
         });
-        camera.position.set(0, 8, 16);
-        controls.target.set(0, 0.5, 0);
+        frame(0, 12, 20, 0, 0.4, 0);
         return;
       }
       if (picture.level === "space") {
-        placeFigure("skazi", new THREE.Vector3(0, 0.08, -2.2), 2.2, world);
+        const at = new Map<string, THREE.Vector3>();
+        addPad(0, -3.2, 1.4, null);
+        const skaziAt = new THREE.Vector3(0, 0.1, -3.2);
+        at.set(picture.skazi.id, skaziAt);
+        placeFigure("skazi", picture.skazi.name, picture.skazi.stuck, skaziAt, 2.0, 1.4, world);
         picture.teams.forEach((team, i) => {
-          const x = (i - (picture.teams.length - 1) / 2) * 5;
-          addPad(x, 1.6, { kind: "team", teamId: team.id });
+          const x = (i - (picture.teams.length - 1) / 2) * 7;
+          addPad(x, 2.2, 2.2, { kind: "team", teamId: team.id }, islandMat);
           const lead = team.agents[0];
-          if (lead) placeFigure(lead.role, new THREE.Vector3(x, 0.08, 1.6), 1.1, world);
+          if (lead) {
+            const pos = new THREE.Vector3(x, 0.1, 2.2);
+            at.set(lead.id, pos);
+            placeFigure(lead.role, lead.name, lead.stuck, pos, 1.3, 2.2, world);
+          }
+          const label = nameSprite(team.name);
+          label.position.set(x, 2.2, 3.6);
+          world.add(label);
         });
-        camera.position.set(0, 7, 14);
-        controls.target.set(0, 0.6, 0);
+        frame(0, 10, 18, 0, 0.5, 0);
         return;
       }
       if (picture.level === "team") {
-        placeFigure("skazi", new THREE.Vector3(0, 0.08, -3), 1.8, world);
+        const at = new Map<string, THREE.Vector3>();
+        addPad(0, -4.2, 1.3, null);
+        const skaziAt = new THREE.Vector3(0, 0.1, -4.2);
+        at.set(picture.skazi.id, skaziAt);
+        placeFigure("skazi", picture.skazi.name, picture.skazi.stuck, skaziAt, 1.7, 1.3, world);
         picture.team.agents.forEach((agent, i) => {
-          const x = (i - 2) * 1.8;
-          addPad(x, 1.2, { kind: "agent", agentId: agent.id });
-          placeFigure(agent.role, new THREE.Vector3(x, 0.08, 1.2), 1.2, world);
+          const x = (i - 2) * 2.7;
+          addPad(x, 1.1, 1.2, { kind: "agent", agentId: agent.id });
+          const pos = new THREE.Vector3(x, 0.1, 1.1);
+          at.set(agent.id, pos);
+          placeFigure(agent.role, agent.name, agent.stuck, pos, 1.2, 1.2, world);
         });
-        camera.position.set(0, 6, 12);
-        controls.target.set(0, 0.5, 0);
+        for (const arrow of picture.team.arrows) {
+          const from = at.get(arrow.from);
+          const to = at.get(arrow.to);
+          if (from && to) mailArrow(from, to, world);
+        }
+        frame(0, 9.5, 13, 0, 0.4, 0.4);
         return;
       }
-      placeFigure(picture.agent.role, new THREE.Vector3(0, 0.08, 0), 2.4, world);
-      camera.position.set(0, 4.5, 8);
-      controls.target.set(0, 1, 0);
+      addPad(0, 0, 1.6, null);
+      placeFigure(
+        picture.agent.role,
+        picture.agent.name,
+        picture.agent.stuck,
+        new THREE.Vector3(0, 0.1, 0),
+        2.2,
+        1.6,
+        world,
+      );
+      frame(0, 5.5, 10, 0, 1.1, 0);
     }
 
     paint(pictureRef.current);
@@ -190,9 +304,9 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     resize();
     window.addEventListener("resize", resize);
 
-    let frame = 0;
+    let frameId = 0;
     const tick = () => {
-      frame = requestAnimationFrame(tick);
+      frameId = requestAnimationFrame(tick);
       controls.update();
       renderer.render(scene, camera);
     };
@@ -201,7 +315,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     paintRef.current = paint;
 
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frameId);
       window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("pointerdown", onPointer);
       renderer.dispose();
@@ -229,7 +343,7 @@ function Hud(props: { picture: Picture; onClick: (click: Click) => void }) {
       {picture.level === "island" ? <IslandHud picture={picture} onClick={onClick} /> : null}
       {picture.level === "space" ? <SpaceHud picture={picture} onClick={onClick} /> : null}
       {picture.level === "team" ? <TeamHud picture={picture} onClick={onClick} /> : null}
-      {picture.level === "agent" ? <AgentHud picture={picture} onClick={onClick} /> : null}
+      {picture.level === "agent" ? <AgentHud picture={picture} /> : null}
       {picture.level !== "island" ? (
         <button className="out" data-out="true" type="button" onClick={() => onClick({ kind: "out" })}>
           Back
@@ -255,7 +369,7 @@ function IslandHud(props: {
         >
           <strong>{space.label}</strong>
           <div>
-            {space.skaziName} {space.skaziLive} · {space.teamCount} teams
+            {space.skaziName} {space.skaziLive} · {teamCountLabel(space.teamCount)}
           </div>
           <div>
             working {space.workingTeams} · with-you {space.withYouTeams} · waiting {space.waitingTeams} ·
@@ -282,7 +396,6 @@ function SpaceHud(props: {
       <p>
         {props.picture.skazi.name} {waitingOn}
       </p>
-      {props.picture.skazi.stuck ? <p className="stuck">{props.picture.skazi.stuck}</p> : null}
       {props.picture.teams.map((team) => (
         <button
           key={team.id}
@@ -313,31 +426,19 @@ function TeamHud(props: {
           onClick={() => props.onClick({ kind: "agent", agentId: agent.id })}
         >
           {agent.name} · live {agent.live} · mail {agent.mail}
-          {agent.stuck ? <div className="stuck">{agent.stuck}</div> : null}
         </button>
       ))}
-      <ul className="arrows">
-        {props.picture.team.arrows.map((arrow) => (
-          <li key={`${arrow.from}-${arrow.to}-${arrow.line}`}>
-            {arrow.from} → {arrow.to}: {arrow.line}
-          </li>
-        ))}
-      </ul>
     </>
   );
 }
 
-function AgentHud(props: {
-  picture: Extract<Picture, { level: "agent" }>;
-  onClick: (click: Click) => void;
-}) {
+function AgentHud(props: { picture: Extract<Picture, { level: "agent" }> }) {
   const agent = props.picture.agent;
   return (
     <>
       <h1>{agent.name}</h1>
       {agent.mailWith ? <p>waiting on {agent.mailWith}</p> : null}
       {agent.mailLine ? <p>{agent.mailLine}</p> : null}
-      {agent.stuck ? <p className="stuck">{agent.stuck}</p> : null}
       <dl className="lanes">
         {agent.lanes.map((lane) => (
           <div key={lane.label}>
