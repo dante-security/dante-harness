@@ -8,7 +8,7 @@
     "dev": "next dev --port 3010",
     "build": "next build",
     "start": "next start --port 3010",
-    "test": "node --test --experimental-strip-types dataaccess/fleetFileFacade.test.ts businesslogic/bo/stuckCaptionBusinessObject.test.ts businesslogic/bo/islandRollupBusinessObject.test.ts businesslogic/fleetPictureFacade.test.ts service/fleetClickFacade.test.ts service/teamCountLabel.test.ts"
+    "test": "node --test --experimental-strip-types dataaccess/fleetFileFacade.test.ts businesslogic/bo/stuckCaptionBusinessObject.test.ts businesslogic/bo/islandRollupBusinessObject.test.ts businesslogic/fleetPictureFacade.test.ts service/fleetClickFacade.test.ts service/teamCountLabel.test.ts service/standOnPad.test.ts"
   },
   "dependencies": {
     "next": "^16.5.1",
