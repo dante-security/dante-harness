@@ -1,6 +1,7 @@
 import type { HarnessPort, Live, OpenTeam, WakeTarget } from "@dante-harness/core"
 import { LiveMapFacade, parseSessionTitle, putSkazi } from "../businesslogic/live-map-facade.ts"
 import type { GrokSession, GrokSessionBusinessObject } from "./bo/grok-session-business-object.ts"
+import { cwdInsideMission } from "./cwd-inside-mission.ts"
 
 const ROLES = ["tm", "arch", "eng", "cr", "sec"] as const
 
@@ -16,8 +17,11 @@ export class GrokHarnessFacade implements HarnessPort {
 
   async openTeam(req: OpenTeam): Promise<void> {
     if (req.kind !== "grok") throw new Error("kind must be grok")
-    for (const role of ROLES) {
-      await this.grok_bo.startSession(`${req.name}-${role}`, req.cwd)
+    if (!cwdInsideMission(req.missionRoot, req.cwd)) {
+      throw new Error("cwd is not under this mission")
+    }
+    for (const _role of ROLES) {
+      await this.grok_bo.startUntitled(req.missionRoot)
     }
   }
 

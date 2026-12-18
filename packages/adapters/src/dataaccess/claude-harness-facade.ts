@@ -6,6 +6,7 @@ import {
   putSkazi,
 } from "../businesslogic/live-map-facade.ts"
 import type { ClaudeSession, ClaudeSessionBusinessObject } from "./bo/claude-session-business-object.ts"
+import { cwdInsideMission, sameMissionPath } from "./cwd-inside-mission.ts"
 
 const ROLES = ["tm", "arch", "eng", "cr", "sec"] as const
 
@@ -26,8 +27,11 @@ export class ClaudeHarnessFacade implements HarnessPort {
 
   async openTeam(req: OpenTeam): Promise<void> {
     if (req.kind !== "claude") throw new Error("kind must be claude")
+    if (!cwdInsideMission(req.missionRoot, req.cwd)) {
+      throw new Error("cwd is not under this mission")
+    }
     for (const role of ROLES) {
-      await this.claude_bo.startBackground(`${req.name}-${role}`, req.cwd)
+      await this.claude_bo.startBackground(`${req.name}-${role}`, req.missionRoot)
     }
   }
 
@@ -41,7 +45,9 @@ export class ClaudeHarnessFacade implements HarnessPort {
 
   async wake(target: WakeTarget): Promise<void> {
     const sessions = await this.claude_bo.listSessions()
-    const matches = matchingSessions(sessions, target.team, target.role)
+    const matches = matchingSessions(sessions, target.team, target.role).filter(
+      (row) => sameMissionPath(row.cwd, target.missionRoot),
+    )
     if (matches.length === 0) throw new Error("team not found")
     for (const row of matches) {
       if (row.sessionId) await this.claude_bo.resume(row.sessionId)

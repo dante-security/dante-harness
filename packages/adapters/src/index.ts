@@ -3,7 +3,8 @@ import { LiveMapFacade } from "./businesslogic/live-map-facade.ts"
 import { ClaudeSessionBusinessObject } from "./dataaccess/bo/claude-session-business-object.ts"
 import { GrokSessionBusinessObject } from "./dataaccess/bo/grok-session-business-object.ts"
 import { HerdrProcessBusinessObject } from "./dataaccess/bo/herdr-process-business-object.ts"
-import { spawnCommand } from "./dataaccess/bo/spawn-command.ts"
+import type { CommandRunner } from "./command.ts"
+import { spawnCommand, spawnDetached } from "./dataaccess/bo/spawn-command.ts"
 import { ClaudeHarnessFacade } from "./dataaccess/claude-harness-facade.ts"
 import { GrokHarnessFacade } from "./dataaccess/grok-harness-facade.ts"
 import { HerdrHarnessFacade } from "./dataaccess/herdr-harness-facade.ts"
@@ -37,6 +38,13 @@ export function createHarness(
   }
   return new GrokHarnessFacade(
     liveMap,
-    new GrokSessionBusinessObject(spawnCommand, timeoutMs),
+    new GrokSessionBusinessObject(grokCommand, timeoutMs),
   )
+}
+
+const grokCommand: CommandRunner = async (argv, timeoutMs, cwd) => {
+  if (argv[0] === "grok" && argv[1] === "--session-id") {
+    return spawnDetached(argv, cwd)
+  }
+  return spawnCommand(argv, timeoutMs, cwd)
 }

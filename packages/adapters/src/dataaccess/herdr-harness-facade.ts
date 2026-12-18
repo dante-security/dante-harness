@@ -1,16 +1,11 @@
-import { basename, isAbsolute, relative, resolve } from "node:path"
+import { basename } from "node:path"
+import { realpathSync } from "node:fs"
 import type { HarnessPort, Live, OpenTeam, WakeTarget } from "@dante-harness/core"
 import { LiveMapFacade, putSkazi } from "../businesslogic/live-map-facade.ts"
 import type { HerdrProcessBusinessObject } from "./bo/herdr-process-business-object.ts"
+import { cwdInsideMission } from "./cwd-inside-mission.ts"
 
 const TEAM_ROLES = new Set(["tm", "arch", "eng", "cr", "sec"])
-
-function cwdInsideMission(missionRoot: string, cwd: string): boolean {
-  const root = resolve(missionRoot)
-  const target = resolve(cwd)
-  const rel = relative(root, target)
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel))
-}
 
 export class HerdrHarnessFacade implements HarnessPort {
   constructor(
@@ -29,7 +24,12 @@ export class HerdrHarnessFacade implements HarnessPort {
     }
     const workspaces = await this.herdr_bo.listWorkspaces()
     const space = this.herdr_bo.pickWorkspace(workspaces, basename(req.missionRoot))
-    await this.herdr_bo.createTeamTab(space.id, req.name, resolve(req.cwd), req.kind)
+    await this.herdr_bo.createTeamTab(
+      space.id,
+      req.name,
+      realpathSync(req.cwd),
+      req.kind,
+    )
   }
 
   async liveStatus(spaceId: string): Promise<Record<string, Live>> {

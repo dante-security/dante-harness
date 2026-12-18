@@ -109,8 +109,22 @@ describe("ClaudeHarnessFacade", () => {
     for (const role of ["tm", "arch", "eng", "cr", "sec"]) {
       expect(titles.some((line) => line.includes(`adapters-${role}`))).toBe(true)
     }
-    expect(calls.every((c) => c.cwd === cwd)).toBe(true)
+    expect(calls.every((c) => c.cwd === missionRoot)).toBe(true)
     expect(calls.every((c) => c.argv[0] === "claude" && c.argv.includes("--bg"))).toBe(true)
+  })
+
+  it("rejects a cwd outside the mission root", async () => {
+    const missionRoot = mkdtempSync(join(tmpdir(), "adapters-claude-"))
+    const cwd = mkdtempSync(join(tmpdir(), "adapters-other-"))
+    const calls: string[][] = []
+    const run: CommandRunner = async (argv) => {
+      calls.push(argv)
+      return { code: 0, stdout: "[]" }
+    }
+    await expect(
+      makeClaude(run).openTeam({ missionRoot, name: "adapters", cwd, kind: "claude" }),
+    ).rejects.toThrow(/cwd/i)
+    expect(calls).toEqual([])
   })
 
   it("wake resumes matching sessions with no prompt and rejects a missing team", async () => {
@@ -135,5 +149,27 @@ describe("ClaudeHarnessFacade", () => {
     await expect(
       harness.wake({ missionRoot: mission, team: "missing" }),
     ).rejects.toThrow(/team/i)
+  })
+
+  it("wake resumes only sessions whose cwd is this mission", async () => {
+    const mission = mkdtempSync(join(tmpdir(), "adapters-claude-"))
+    const other = mkdtempSync(join(tmpdir(), "adapters-other-"))
+    const calls: string[][] = []
+    const run: CommandRunner = async (argv) => {
+      calls.push(argv)
+      if (argv.includes("agents")) {
+        return {
+          code: 0,
+          stdout: JSON.stringify([
+            { cwd: other, name: "adapters-eng", state: "idle", sessionId: "s-other" },
+            { cwd: mission, name: "adapters-eng", state: "idle", sessionId: "s-here" },
+          ]),
+        }
+      }
+      return { code: 0, stdout: "" }
+    }
+    await makeClaude(run).wake({ missionRoot: mission, team: "adapters", role: "eng" })
+    const resumes = calls.filter((a) => a.includes("--resume"))
+    expect(resumes).toEqual([["claude", "--resume", "s-here"]])
   })
 })

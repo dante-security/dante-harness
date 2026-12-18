@@ -78,7 +78,7 @@ a2  2026-12-18  2026-12-18  local  other-skazi
     await expect(makeGrok(run).liveStatus("/no/such/adapters-space")).resolves.toEqual({})
   })
 
-  it("opens five sessions in the team cwd", async () => {
+  it("starts with grok --session-id uuid only, detached, no --agent, no prompt", async () => {
     const missionRoot = mkdtempSync(join(tmpdir(), "adapters-grok-"))
     const cwd = join(missionRoot, "wt")
     mkdirSync(cwd)
@@ -94,7 +94,75 @@ a2  2026-12-18  2026-12-18  local  other-skazi
       kind: "grok",
     })
     expect(calls).toHaveLength(5)
-    expect(calls.every((c) => c.cwd === cwd && c.argv[0] === "grok")).toBe(true)
+    const ids = new Set<string>()
+    for (const call of calls) {
+      expect(call.argv).toHaveLength(3)
+      expect(call.argv[0]).toBe("grok")
+      expect(call.argv[1]).toBe("--session-id")
+      expect(call.argv[2]).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+      )
+      ids.add(call.argv[2] ?? "")
+      expect(call.argv.includes("--agent")).toBe(false)
+      expect(call.argv.includes("-p")).toBe(false)
+      expect(call.argv.includes("--single")).toBe(false)
+      expect(call.argv.includes("--prompt-file")).toBe(false)
+      expect(call.argv.includes("--prompt-json")).toBe(false)
+      expect(call.cwd).toBe(missionRoot)
+    }
+    expect(ids.size).toBe(5)
+  })
+
+  it("starts, lists, and wakes on the mission root when cwd is a subdirectory", async () => {
+    const missionRoot = mkdtempSync(join(tmpdir(), "adapters-grok-"))
+    const cwd = join(missionRoot, "wt")
+    mkdirSync(cwd)
+    const calls: { argv: string[]; cwd?: string }[] = []
+    const run: CommandRunner = async (argv, _timeout, spawnCwd) => {
+      calls.push({ argv, cwd: spawnCwd })
+      if (argv.includes("sessions")) return { code: 0, stdout: TABLE }
+      return { code: 0, stdout: "" }
+    }
+    const harness = makeGrok(run)
+    await harness.openTeam({ missionRoot, name: "adapters", cwd, kind: "grok" })
+    await harness.liveStatus(missionRoot)
+    await harness.wake({ missionRoot, team: "adapters", role: "arch" })
+    expect(calls.every((c) => c.cwd === missionRoot || c.argv.includes("--resume"))).toBe(true)
+    expect(calls.filter((c) => c.argv[1] === "--session-id").every((c) => c.cwd === missionRoot)).toBe(true)
+    expect(calls.filter((c) => c.argv.includes("sessions")).every((c) => c.cwd === missionRoot)).toBe(true)
+  })
+
+  it("rejects a cwd outside the mission root", async () => {
+    const missionRoot = mkdtempSync(join(tmpdir(), "adapters-grok-"))
+    const cwd = mkdtempSync(join(tmpdir(), "adapters-other-"))
+    const calls: string[][] = []
+    const run: CommandRunner = async (argv) => {
+      calls.push(argv)
+      return { code: 0, stdout: "" }
+    }
+    await expect(
+      makeGrok(run).openTeam({ missionRoot, name: "adapters", cwd, kind: "grok" }),
+    ).rejects.toThrow(/cwd/i)
+    expect(calls).toEqual([])
+  })
+
+  it("does not treat untitled grok rows as a team", async () => {
+    const mission = mkdtempSync(join(tmpdir(), "adapters-grok-"))
+    const run: CommandRunner = async (argv) => {
+      if (argv.includes("sessions")) {
+        return {
+          code: 0,
+          stdout: `
+SESSION ID                            CREATED     UPDATED     SOURCE      SUMMARY
+01aaa  2026-12-18  2026-12-18  local       Arm Robotoc Monitor
+`.trim(),
+        }
+      }
+      return { code: 0, stdout: "" }
+    }
+    await expect(
+      makeGrok(run).wake({ missionRoot: mission, team: "adapters" }),
+    ).rejects.toThrow(/team/i)
   })
 
   it("wake resumes with no prompt and rejects a missing team", async () => {

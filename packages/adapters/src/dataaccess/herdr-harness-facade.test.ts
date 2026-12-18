@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync } from "node:fs"
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -113,6 +113,27 @@ describe("HerdrHarnessFacade", () => {
     const cwd = mkdtempSync(join(tmpdir(), "adapters-other-"))
     await expect(
       harness.openTeam({ missionRoot, name: "adapters", cwd, kind: "grok" }),
+    ).rejects.toThrow(/cwd/i)
+    expect(calls).toEqual([])
+  })
+
+  it("rejects a cwd that realpath-escapes the mission root", async () => {
+    const missionRoot = mkdtempSync(join(tmpdir(), "adapters-mission-"))
+    const outside = mkdtempSync(join(tmpdir(), "adapters-outside-"))
+    const escape = join(missionRoot, "escape")
+    symlinkSync(outside, escape)
+    const calls: string[][] = []
+    const run: CommandRunner = async (argv) => {
+      calls.push(argv)
+      return { code: 0, stdout: "{}" }
+    }
+    await expect(
+      makeHerdr({ run }).openTeam({
+        missionRoot,
+        name: "adapters",
+        cwd: escape,
+        kind: "grok",
+      }),
     ).rejects.toThrow(/cwd/i)
     expect(calls).toEqual([])
   })

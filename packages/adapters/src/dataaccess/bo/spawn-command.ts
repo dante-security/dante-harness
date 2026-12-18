@@ -1,6 +1,18 @@
 import { spawn } from "node:child_process"
 import type { CommandResult } from "../../command.ts"
 
+export function spawnDetached(argv: string[], cwd?: string): Promise<CommandResult> {
+  const [file, ...args] = argv
+  if (!file) return Promise.resolve({ code: 1, stdout: "missing command" })
+  const child = spawn(file, args, {
+    cwd,
+    detached: true,
+    stdio: "ignore",
+  })
+  child.unref()
+  return Promise.resolve({ code: 0, stdout: "" })
+}
+
 export function spawnCommand(
   argv: string[],
   timeoutMs: number,
