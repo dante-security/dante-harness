@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
@@ -31,12 +32,35 @@ const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
 
 const sources: Record<string, Promise<THREE.Object3D>> = {};
 
+/** Meshy PBR reads black without an environment. Lift that once, on the shared source. */
+function lightFigure(root: THREE.Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of list) {
+      const standard = mat as THREE.MeshStandardMaterial;
+      if (!standard.isMeshStandardMaterial) continue;
+      standard.envMapIntensity = Math.max(standard.envMapIntensity || 0, 1.45);
+      const sum = standard.color.r + standard.color.g + standard.color.b;
+      if (sum < 0.16) {
+        if (standard.map) standard.color.setRGB(1, 1, 1);
+        else standard.color.multiplyScalar(1.7);
+      }
+      standard.needsUpdate = true;
+    }
+  });
+}
+
 function loadFigure(role: string): Promise<THREE.Object3D> {
   const spec = ROLE_FILE[role];
   if (!spec) return Promise.reject(new Error(role));
   if (!sources[role]) {
     sources[role] = new Promise((resolve, reject) => {
-      const done = (obj: THREE.Object3D) => resolve(obj);
+      const done = (obj: THREE.Object3D) => {
+        lightFigure(obj);
+        resolve(obj);
+      };
       if (spec.fbx) new FBXLoader().load(spec.url, done, undefined, reject);
       else new GLTFLoader().load(spec.url, (gltf) => done(gltf.scene), undefined, reject);
     });
@@ -204,24 +228,45 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const hostEl = el;
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     renderer.setClearColor(0x0b0b0d);
     renderer.domElement.style.display = "block";
     hostEl.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b0b0d);
+    const room = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = env;
+    pmrem.dispose();
+    room.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry?.dispose();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) mat?.dispose();
+    });
     const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 200);
     camera.position.set(-1.35, 2.45, 5.35);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.maxPolarAngle = Math.PI / 2.15;
-    scene.add(new THREE.HemisphereLight(0xfff6e8, 0x2a3038, 1.35));
-    const sun = new THREE.DirectionalLight(0xfff6e8, 2.2);
-    sun.position.set(-6, 12, 4);
-    scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xa6dcff, 0.55);
-    fill.position.set(8, 6, -4);
+    scene.add(new THREE.HemisphereLight(0xfff6e8, 0x415038, 0.55));
+    const key = new THREE.DirectionalLight(0xfff3d6, 2.45);
+    key.name = "key";
+    key.position.set(-4.5, 8.5, 5.5);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xb9d7ff, 0.95);
+    fill.name = "fill";
+    fill.position.set(6.5, 3.5, 4);
     scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xfff0d0, 1.7);
+    rim.name = "rim";
+    rim.position.set(0.6, 6.5, -8);
+    scene.add(rim);
 
     const textures = new THREE.TextureLoader();
     textures.load("/brand/scenes/sky-texture.webp", (tex) => {
@@ -382,6 +427,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      env.dispose();
       renderer.dispose();
       hostEl.removeChild(renderer.domElement);
       paintRef.current = () => {};

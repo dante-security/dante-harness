@@ -28,10 +28,13 @@ export function makeLandPlane(
       alphaTest: 0.12,
       depthWrite: false,
       side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
     }),
   );
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = -0.02;
+  mesh.position.y = -0.04;
   mesh.renderOrder = -10;
   return mesh;
 }
