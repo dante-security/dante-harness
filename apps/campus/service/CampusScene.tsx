@@ -9,7 +9,16 @@ import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
 import { standOnPad } from "./standOnPad.ts";
 import { countLine } from "./panelWords.ts";
 import { CLOUD_CUTOUTS, SPACE_LAND, makeLandPlane } from "./gardenLand.ts";
-import { CAMERA_FOV, cameraFor, FOOT_SPAN, layoutFleet, STUCK_SPRITE_SCALE } from "./fleetLayout.ts";
+import {
+  CAMERA_FOV,
+  cameraFor,
+  FOOT_SPAN,
+  LABEL_Y,
+  LABEL_Z,
+  layoutFleet,
+  STUCK_SPRITE_SCALE,
+} from "./fleetLayout.ts";
+import { pickRankFor, preferredClick } from "./pickClick.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
@@ -35,7 +44,13 @@ function loadFigure(role: string): Promise<THREE.Object3D> {
   return sources[role];
 }
 
-function canvasSprite(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, scale: number) {
+function canvasSprite(
+  w: number,
+  h: number,
+  draw: (c: CanvasRenderingContext2D) => void,
+  scale: number,
+  depthTest = true,
+) {
   const cv = document.createElement("canvas");
   cv.width = w;
   cv.height = h;
@@ -44,39 +59,58 @@ function canvasSprite(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
   draw(c);
   const tx = new THREE.CanvasTexture(cv);
   tx.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest, depthWrite: false }),
+  );
   sprite.scale.set(scale, (h / w) * scale, 1);
-  sprite.renderOrder = 2;
+  sprite.renderOrder = depthTest ? 0 : 2;
+  sprite.raycast = () => {};
   return sprite;
 }
 
 function stuckSprite(text: string) {
-  return canvasSprite(1024, 140, (c) => {
-    c.fillStyle = "rgba(156, 25, 25, 0.92)";
-    c.fillRect(0, 0, 1024, 140);
-    c.fillStyle = "#f5f3ec";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    let size = 40;
-    c.font = `700 ${size}px Supreme, Helvetica, sans-serif`;
-    while (size > 22 && c.measureText(text).width > 980) {
-      size -= 2;
+  return canvasSprite(
+    1024,
+    140,
+    (c) => {
+      c.fillStyle = "rgba(156, 25, 25, 0.92)";
+      c.fillRect(0, 0, 1024, 140);
+      c.fillStyle = "#f5f3ec";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      let size = 36;
       c.font = `700 ${size}px Supreme, Helvetica, sans-serif`;
-    }
-    c.fillText(text, 512, 70);
-  }, STUCK_SPRITE_SCALE);
+      while (size > 20 && c.measureText(text).width > 980) {
+        size -= 2;
+        c.font = `700 ${size}px Supreme, Helvetica, sans-serif`;
+      }
+      c.fillText(text, 512, 70);
+    },
+    STUCK_SPRITE_SCALE,
+    false,
+  );
 }
 
-function footSprite(name: string, state: string) {
-  return canvasSprite(1024, 220, (c) => {
-    c.fillStyle = "#f5f3ec";
-    c.font = "700 72px Supreme, Helvetica, sans-serif";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(name, 512, 72);
-    c.font = "500 52px Supreme, Helvetica, sans-serif";
-    c.fillText(state, 512, 155);
-  }, FOOT_SPAN);
+function namePlate(name: string, state: string) {
+  return canvasSprite(
+    640,
+    160,
+    (c) => {
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.lineWidth = 6;
+      c.strokeStyle = "rgba(11, 11, 13, 0.8)";
+      c.fillStyle = "#f5f3ec";
+      c.font = "700 48px Supreme, Helvetica, sans-serif";
+      c.strokeText(name, 320, 52);
+      c.fillText(name, 320, 52);
+      c.font = "500 36px Supreme, Helvetica, sans-serif";
+      c.strokeText(state, 320, 112);
+      c.fillText(state, 320, 112);
+    },
+    FOOT_SPAN * 0.72,
+    false,
+  );
 }
 
 function placeFigure(
@@ -90,14 +124,21 @@ function placeFigure(
   const stand = new THREE.Group();
   stand.position.copy(at);
   stand.userData.click = { kind: "agent", agentId: agent.id };
+  stand.userData.pickRank = pickRankFor({ kind: "agent", agentId: agent.id });
   parent.add(stand);
   pickables.push(stand);
-  const feet = footSprite(agent.name, agent.state);
-  feet.position.set(0, 0.04, 0.36);
-  stand.add(feet);
+  const hit = new THREE.Mesh(
+    new THREE.CylinderGeometry(Math.max(0.32, padRadius * 0.9), Math.max(0.32, padRadius * 0.9), height + 0.2, 12),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hit.position.y = (height + 0.2) / 2;
+  stand.add(hit);
+  const plate = namePlate(agent.name, agent.state);
+  plate.position.set(0, LABEL_Y, LABEL_Z);
+  stand.add(plate);
   if (agent.stuck) {
     const badge = stuckSprite(agent.stuck);
-    badge.position.y = height + 0.55;
+    badge.position.set(0, height + 0.48, LABEL_Z * 0.5);
     stand.add(badge);
   }
   loadFigure(agent.role)
@@ -205,6 +246,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       land.position.z = z;
       if (click) {
         land.userData.click = click;
+        land.userData.pickRank = pickRankFor(click);
         pickables.push(land);
       }
       world.add(land);
@@ -278,10 +320,18 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(pickables, true)[0];
-      let obj: THREE.Object3D | null | undefined = hit?.object;
-      while (obj && !obj.userData.click) obj = obj.parent;
-      onClickRef.current((obj?.userData.click as Click | undefined) ?? { kind: "out" });
+      const hits = ray.intersectObjects(pickables, true);
+      const ranked = [];
+      for (const hit of hits) {
+        let obj: THREE.Object3D | null | undefined = hit.object;
+        while (obj && !obj.userData.click) obj = obj.parent;
+        if (!obj?.userData.click) continue;
+        ranked.push({
+          click: obj.userData.click as Click,
+          rank: Number(obj.userData.pickRank ?? pickRankFor(obj.userData.click as Click)),
+        });
+      }
+      onClickRef.current(preferredClick(ranked));
     }
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointerup", onPointerUp);

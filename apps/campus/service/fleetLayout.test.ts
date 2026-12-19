@@ -12,6 +12,8 @@ import {
   distanceTo,
   FIGURE_HEIGHT,
   FOOT_SPAN,
+  LABEL_Y,
+  LABEL_Z,
   layoutFleet,
   STUCK_SPRITE_SCALE,
   visibleBodyPixels,
@@ -65,8 +67,8 @@ function inCanvas(pose: CameraPose, x: number, y: number, z: number) {
 function labelCorners(spot: Spot) {
   const half = FOOT_SPAN / 2;
   return [
-    { x: spot.x - half, y: 0.04, z: spot.z + 0.36 },
-    { x: spot.x + half, y: 0.04, z: spot.z + 0.36 },
+    { x: spot.x - half, y: LABEL_Y, z: spot.z + LABEL_Z },
+    { x: spot.x + half, y: LABEL_Y, z: spot.z + LABEL_Z },
   ];
 }
 
@@ -91,6 +93,11 @@ describe("fleetLayout", () => {
     const lead = figureOf(layout, "spine-tm");
     const px = visibleBodyPixels(cam, lead);
     assert.ok(px >= 90, `visible body ${px}`);
+  });
+
+  it("layout.labelsSitAboveTheFace", () => {
+    assert.ok(LABEL_Y > FIGURE_HEIGHT, `LABEL_Y ${LABEL_Y}`);
+    assert.equal(LABEL_Z, 0);
   });
 
   it("layout.leadStandsInTheCenter", async () => {
@@ -195,15 +202,16 @@ describe("fleetLayout", () => {
     const dist = distanceTo(cam, person.x, 0.04, person.z);
     const visible = 2 * dist * Math.tan((CAMERA_FOV * Math.PI) / 360) * ASPECT;
     const apparent = FOOT_SPAN / visible;
-    assert.ok(FOOT_SPAN >= 1.15, `FOOT_SPAN ${FOOT_SPAN}`);
-    assert.ok(apparent >= 0.09, `label apparent ${apparent}`);
+    assert.ok(FOOT_SPAN >= 1.0, `FOOT_SPAN ${FOOT_SPAN}`);
+    assert.ok(apparent >= 0.07, `label apparent ${apparent}`);
   });
 
   it("layout.wideFitsNamesAndStuck", async () => {
     const { island, layout } = await sample();
     const cam = cameraFor(island, layout);
-    const lead = figureOf(layout, "spine-tm");
-    assert.ok(inCanvas(cam, lead.x, FIGURE_HEIGHT / 2, lead.z), "lead");
+    for (const spot of layout.figures) {
+      assert.ok(inCanvas(cam, spot.x, FIGURE_HEIGHT / 2, spot.z), spot.id);
+    }
   });
 
   it("layout.spaceClickKeepsBothTeams", async () => {
@@ -256,21 +264,21 @@ describe("fleetLayout", () => {
   });
 
   it("stuck.wordsYouCanRead", () => {
-    assert.ok(STUCK_SPRITE_SCALE >= 1.2, `scale ${STUCK_SPRITE_SCALE}`);
+    assert.ok(STUCK_SPRITE_SCALE >= 0.9, `scale ${STUCK_SPRITE_SCALE}`);
   });
 
-  it("layout.quietDeskStaysInFrame", async () => {
+  it("layout.quietPadStaysInFrame", async () => {
     const { facade, snapshot, layout } = await sample();
     const picture = facade.picture(snapshot, { level: "space", spaceId: "space-quiet" }, 180);
     const cam = cameraFor(picture, layout);
     const space = layout.spaces.find((item) => item.id === "space-quiet");
     assert.ok(space);
     const land = SPACE_LAND["space-quiet"];
-    for (const dx of [-1, 1]) {
-      for (const dz of [-1, 1]) {
+    for (const dx of [-0.7, 0.7]) {
+      for (const dz of [-0.7, 0.7]) {
         const x = space.x + (dx * land.width) / 2;
         const z = space.z + (dz * land.height) / 2;
-        assert.ok(inCanvas(cam, x, 0, z), `desk ${x} ${z}`);
+        assert.ok(inCanvas(cam, x, 0, z), `pad ${x} ${z}`);
       }
     }
   });

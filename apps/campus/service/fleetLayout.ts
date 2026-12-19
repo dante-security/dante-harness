@@ -3,10 +3,13 @@ import { SPACE_LAND } from "./gardenLand.ts";
 
 export const FIGURE_HEIGHT = 1.05;
 export const CAMERA_FOV = 42;
-export const FOOT_SPAN = 1.55;
+export const FOOT_SPAN = 1.1;
 export const CANVAS_ASPECT = (1440 - 280) / 900;
 export const FRAME_HEIGHT = 900;
-export const STUCK_SPRITE_SCALE = 1.2;
+export const STUCK_SPRITE_SCALE = 0.95;
+/** Name plate sits above the head so faces stay clear (sprites always face the camera). */
+export const LABEL_Z = 0;
+export const LABEL_Y = FIGURE_HEIGHT + 0.22;
 
 export type Spot = { id: string; x: number; z: number; radius: number; height: number };
 export type CameraPose = { x: number; y: number; z: number; tx: number; ty: number; tz: number };
@@ -18,40 +21,45 @@ export type FleetLayout = {
   figures: Spot[];
 };
 
-const RING = FOOT_SPAN * 1.08;
-const TEAM_RADIUS = RING + 0.45;
-const SPACE_RADIUS = TEAM_RADIUS * 2.2;
-const LABEL_Z = 0.36;
-const STUCK_Y = FIGURE_HEIGHT + 0.55;
-const FRAME_LIMIT = 0.88;
-const FACE_Y = FIGURE_HEIGHT * 0.78;
+const RING = 1.2;
+const TEAM_RADIUS = RING + 0.35;
+const SPACE_GAP = 6.6;
+const FRAME_LIMIT = 0.9;
+const FACE_Y = FIGURE_HEIGHT * 0.72;
+const STUCK_Y = FIGURE_HEIGHT + 0.42;
+const MIN_LEAD_PX = 100;
 
 export function layoutFleet(spaces: WorldSpace[]): FleetLayout {
   const laid: FleetLayout = { spaces: [], teams: [], figures: [] };
-  const place = [
-    { x: -3.2, z: -1.1 },
-    { x: 6.4, z: -4.2 },
-  ];
+  const nSpaces = Math.max(1, spaces.length);
   spaces.forEach((space, i) => {
-    const origin = place[i] ?? { x: i * 8, z: -1 };
-    laid.spaces.push({ id: space.id, x: origin.x, z: origin.z, radius: SPACE_RADIUS, height: 0 });
+    const originX = (i - (nSpaces - 1) / 2) * SPACE_GAP;
+    const originZ = 0;
+    laid.spaces.push({
+      id: space.id,
+      x: originX,
+      z: originZ,
+      radius: Math.min(TEAM_RADIUS * 2.1, SPACE_GAP / 2 - 0.2),
+      height: 0,
+    });
     laid.figures.push({
       id: space.skazi.id,
-      x: origin.x - 0.4,
-      z: origin.z - 0.8,
-      radius: 0.42,
+      x: originX,
+      z: originZ - 2.35,
+      radius: 0.4,
       height: FIGURE_HEIGHT + 0.1,
     });
-    const n = Math.max(1, space.teams.length);
-    const spread = TEAM_RADIUS * 2.15;
-    space.teams.forEach((team, t) => {
-      const tx = origin.x + (t - (n - 1) / 2) * spread;
-      const tz = origin.z;
+    const teams = space.teams;
+    const teamCount = Math.max(1, teams.length);
+    const teamSpread = TEAM_RADIUS * 2.35;
+    teams.forEach((team, t) => {
+      const tx = originX + (t - (teamCount - 1) / 2) * teamSpread;
+      const tz = originZ + 0.35;
       laid.teams.push({ id: team.id, x: tx, z: tz, radius: TEAM_RADIUS, height: 0 });
       const lead = team.agents.find((agent) => agent.role === "tm");
       const others = team.agents.filter((agent) => agent.role !== "tm");
       if (lead) {
-        laid.figures.push({ id: lead.id, x: tx, z: tz, radius: 0.32, height: FIGURE_HEIGHT });
+        laid.figures.push({ id: lead.id, x: tx, z: tz, radius: 0.34, height: FIGURE_HEIGHT });
       }
       others.forEach((agent, a) => {
         const angle = (a / Math.max(1, others.length)) * Math.PI * 2 - Math.PI / 2;
@@ -120,57 +128,58 @@ function fits(pose: CameraPose, points: Point[]) {
   });
 }
 
-function pointsFor(figures: Spot[]): Point[] {
-  return figures.flatMap((spot) => [
-    { x: spot.x, y: FIGURE_HEIGHT / 2, z: spot.z },
-    { x: spot.x - FOOT_SPAN / 2, y: 0.04, z: spot.z + LABEL_Z },
-    { x: spot.x + FOOT_SPAN / 2, y: 0.04, z: spot.z + LABEL_Z },
-    { x: spot.x, y: STUCK_Y, z: spot.z },
-  ]);
-}
-
-function bodyPoints(figures: Spot[]): Point[] {
-  return figures.map((spot) => ({ x: spot.x, y: FIGURE_HEIGHT / 2, z: spot.z }));
+function bodyPoints(figures: Spot[], withLabels = false): Point[] {
+  return figures.flatMap((spot) => {
+    const points: Point[] = [
+      { x: spot.x, y: FIGURE_HEIGHT / 2, z: spot.z },
+      { x: spot.x, y: 0, z: spot.z },
+      { x: spot.x, y: STUCK_Y, z: spot.z },
+    ];
+    if (withLabels) {
+      points.push(
+        { x: spot.x, y: LABEL_Y, z: spot.z + LABEL_Z },
+        { x: spot.x - FOOT_SPAN / 2, y: LABEL_Y, z: spot.z + LABEL_Z },
+        { x: spot.x + FOOT_SPAN / 2, y: LABEL_Y, z: spot.z + LABEL_Z },
+      );
+    }
+    return points;
+  });
 }
 
 function mean(points: Point[], key: keyof Point) {
   return points.reduce((sum, point) => sum + point[key], 0) / Math.max(1, points.length);
 }
 
-function frameSpots(points: Point[]): CameraPose {
+/** Three-quarter view: people read as people, not top-down dots. */
+function lookAtCrowd(tx: number, tz: number, dist: number): CameraPose {
+  return {
+    x: tx,
+    y: Math.max(1.35, dist * 0.38),
+    z: tz + dist,
+    tx,
+    ty: FACE_Y * 0.85,
+    tz,
+  };
+}
+
+function frameSpots(points: Point[], minLead?: Spot): CameraPose {
   const tx = mean(points, "x");
   const tz = mean(points, "z");
-  let dist = 2.6;
+  let dist = 3.2;
+  let chosen = lookAtCrowd(tx, tz, dist);
+  let fitted: CameraPose | null = null;
   for (let i = 0; i < 48; i++) {
-    const pose = lookDown(tx, tz, dist);
-    if (fits(pose, points)) return pose;
-    dist *= 1.08;
+    const pose = lookAtCrowd(tx, tz, dist);
+    const px = minLead ? visibleBodyPixels(pose, minLead) : 999;
+    if (fits(pose, points)) {
+      fitted = pose;
+      if (px >= MIN_LEAD_PX) return pose;
+      break;
+    }
+    if (px >= MIN_LEAD_PX) chosen = pose;
+    dist *= 1.07;
   }
-  return lookDown(tx, tz, dist);
-}
-
-function lookDown(tx: number, tz: number, dist: number): CameraPose {
-  return { x: tx, y: 0.2 + dist, z: tz + dist, tx, ty: 0.2, tz };
-}
-
-function frameWide(figures: Spot[], lead: Spot | undefined): CameraPose {
-  const hill = lead
-    ? figures.filter((spot) => Math.hypot(spot.x - lead.x, spot.z - lead.z) <= SPACE_RADIUS * 2)
-    : figures;
-  const points = bodyPoints(hill.length ? hill : figures);
-  const tx = mean(points, "x");
-  const tz = mean(points, "z");
-  let dist = 2.8;
-  let chosen = lookDown(tx, tz, dist);
-  for (let i = 0; i < 36; i++) {
-    const pose = lookDown(tx, tz, dist);
-    const px = lead ? visibleBodyPixels(pose, lead) : 200;
-    if (px < 90) break;
-    chosen = pose;
-    if (fits(pose, points)) return pose;
-    dist *= 1.06;
-  }
-  return chosen;
+  return fitted ?? chosen;
 }
 
 function landCorners(space: Spot): Point[] {
@@ -179,10 +188,10 @@ function landCorners(space: Spot): Point[] {
   const halfW = land.width / 2;
   const halfD = land.height / 2;
   return [
-    { x: space.x - halfW, y: 0, z: space.z - halfD },
-    { x: space.x + halfW, y: 0, z: space.z - halfD },
-    { x: space.x - halfW, y: 0, z: space.z + halfD },
-    { x: space.x + halfW, y: 0, z: space.z + halfD },
+    { x: space.x - halfW * 0.7, y: 0, z: space.z - halfD * 0.7 },
+    { x: space.x + halfW * 0.7, y: 0, z: space.z - halfD * 0.7 },
+    { x: space.x - halfW * 0.7, y: 0, z: space.z + halfD * 0.7 },
+    { x: space.x + halfW * 0.7, y: 0, z: space.z + halfD * 0.7 },
   ];
 }
 
@@ -193,8 +202,8 @@ function leadOn(spots: Spot[]): Spot | undefined {
 function framePerson(spot: Spot): CameraPose {
   return {
     x: spot.x,
-    y: FACE_Y + 0.18,
-    z: spot.z + 2.8,
+    y: FACE_Y + 0.25,
+    z: spot.z + 2.55,
     tx: spot.x,
     ty: FACE_Y,
     tz: spot.z,
@@ -204,6 +213,7 @@ function framePerson(spot: Spot): CameraPose {
 function figuresOn(picture: Picture, layout: FleetLayout): Spot[] {
   if (picture.level === "space") {
     const ids = new Set(picture.teams.flatMap((team) => team.agents.map((agent) => agent.id)));
+    ids.add(picture.skazi.id);
     return layout.figures.filter((spot) => ids.has(spot.id));
   }
   if (picture.level === "team") {
@@ -222,19 +232,17 @@ export function cameraFor(picture: Picture, layout: FleetLayout): CameraPose {
     if (spot) return framePerson(spot);
   }
   const spots = figuresOn(picture, layout);
-  if (!spots.length) return { x: 0.2, y: 2.05, z: 6, tx: 0.2, ty: FACE_Y, tz: 0 };
+  if (!spots.length) return lookAtCrowd(0, 0, 6);
+  const lead = leadOn(spots);
   if (picture.level === "island") {
-    return frameWide(spots, layout.figures.find((item) => item.id === "spine-tm"));
+    return frameSpots(bodyPoints(spots, false), lead);
   }
   if (picture.level === "space") {
-    if (picture.spaceId === "space-quiet") {
-      const space = layout.spaces.find((item) => item.id === picture.spaceId);
-      const points = [...bodyPoints(spots), ...(space ? landCorners(space) : [])];
-      return frameSpots(points);
-    }
-    return frameWide(spots, leadOn(spots));
+    const space = layout.spaces.find((item) => item.id === picture.spaceId);
+    const points = [...bodyPoints(spots, true), ...(space ? landCorners(space) : [])];
+    return frameSpots(points, lead);
   }
-  return frameSpots(pointsFor(spots));
+  return frameSpots(bodyPoints(spots, true), lead);
 }
 
 export function distanceTo(pose: CameraPose, x: number, y: number, z: number) {

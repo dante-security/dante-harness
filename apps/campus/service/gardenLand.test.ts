@@ -3,11 +3,10 @@ import assert from "node:assert/strict";
 import { CLOUD_CUTOUTS, SPACE_LAND, makeLandPlane } from "./gardenLand.ts";
 
 describe("gardenLand", () => {
-  it("garden.usesTheHillAndTheHedges", () => {
+  it("garden.usesTheHillAndACloud", () => {
     assert.equal(SPACE_LAND["space-harness"].url, "/brand/scenes/garden-hill-tree.webp");
-    assert.equal(SPACE_LAND["space-quiet"].url, "/brand/scenes/garden-hedges-desk.webp");
+    assert.equal(SPACE_LAND["space-quiet"].url, "/brand/scenes/cloud-logo-bed.webp");
     assert.equal(SPACE_LAND.campus, undefined);
-    assert.ok(!Object.values(SPACE_LAND).some((land) => land.url.includes("garden-tree-right")));
   });
 
   it("garden.landLiesDown", () => {

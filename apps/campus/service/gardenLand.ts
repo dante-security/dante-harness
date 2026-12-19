@@ -37,21 +37,21 @@ export function makeLandPlane(
 export const SPACE_LAND: Record<string, LandSpec> = {
   "space-harness": {
     url: "/brand/scenes/garden-hill-tree.webp",
-    width: 18,
-    height: 10,
+    width: 7.4,
+    height: 5.4,
     grassV: [0.25, 0.42],
   },
   "space-quiet": {
-    url: "/brand/scenes/garden-hedges-desk.webp",
-    width: 16,
-    height: 8,
-    grassV: [0.05, 0.3],
+    url: "/brand/scenes/cloud-logo-bed.webp",
+    width: 5.8,
+    height: 3.6,
+    grassV: [0, 1],
   },
 };
 
 export const CLOUD_CUTOUTS = [
-  { url: "/brand/scenes/cloud-wide.webp", x: -7, y: 5.4, z: -14, scale: 7 },
-  { url: "/brand/scenes/cloud-bank.webp", x: 6, y: 4.6, z: -12, scale: 5.5 },
-  { url: "/brand/scenes/cloud-low.webp", x: -1.5, y: 3.4, z: -10, scale: 4.5 },
-  { url: "/brand/scenes/cloud-round.webp", x: 3.2, y: 6.1, z: -15, scale: 3.6 },
+  { url: "/brand/scenes/cloud-wide.webp", x: -8, y: 5.2, z: -16, scale: 7 },
+  { url: "/brand/scenes/cloud-bank.webp", x: 7, y: 4.4, z: -14, scale: 5.5 },
+  { url: "/brand/scenes/cloud-low.webp", x: -2, y: 3.2, z: -12, scale: 4.5 },
+  { url: "/brand/scenes/cloud-round.webp", x: 4, y: 5.8, z: -17, scale: 3.6 },
 ];
