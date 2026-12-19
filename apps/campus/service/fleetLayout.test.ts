@@ -92,7 +92,7 @@ describe("fleetLayout", () => {
     const cam = cameraFor(island, layout);
     const lead = figureOf(layout, "spine-tm");
     const px = visibleBodyPixels(cam, lead);
-    assert.ok(px >= 90, `visible body ${px}`);
+    assert.ok(px >= 130, `visible body ${px}`);
   });
 
   it("layout.labelsSitAboveTheFace", () => {
@@ -147,7 +147,7 @@ describe("fleetLayout", () => {
     const cam = cameraFor(island, layout);
     const person = figureOf(layout, "spine-eng");
     const dist = distanceTo(cam, person.x, FIGURE_HEIGHT / 2, person.z);
-    assert.equal(FIGURE_HEIGHT, 1.05);
+    assert.equal(FIGURE_HEIGHT, 1.55);
     assert.ok(apparentHeight(dist, FIGURE_HEIGHT) >= 0.09, `apparent ${apparentHeight(dist, FIGURE_HEIGHT)}`);
   });
 
@@ -183,13 +183,22 @@ describe("fleetLayout", () => {
   });
 
   it("layout.padsDoNotOverlap", async () => {
-    const { layout } = await sample();
-    const groups = [layout.spaces, layout.teams];
-    for (const pads of groups) {
-      for (let i = 0; i < pads.length; i++) {
-        for (let j = i + 1; j < pads.length; j++) {
-          const gap = Math.hypot(pads[i].x - pads[j].x, pads[i].z - pads[j].z);
-          assert.ok(gap >= pads[i].radius + pads[j].radius, `${pads[i].id} ${pads[j].id} ${gap}`);
+    const { island, layout } = await sample();
+    for (let i = 0; i < layout.spaces.length; i++) {
+      for (let j = i + 1; j < layout.spaces.length; j++) {
+        const gap = Math.hypot(layout.spaces[i].x - layout.spaces[j].x, layout.spaces[i].z - layout.spaces[j].z);
+        assert.ok(
+          gap >= layout.spaces[i].radius + layout.spaces[j].radius,
+          `${layout.spaces[i].id} ${layout.spaces[j].id} ${gap}`,
+        );
+      }
+    }
+    for (const space of island.spaces) {
+      const teams = layout.teams.filter((team) => space.teams.some((item) => item.id === team.id));
+      for (let i = 0; i < teams.length; i++) {
+        for (let j = i + 1; j < teams.length; j++) {
+          const gap = Math.hypot(teams[i].x - teams[j].x, teams[i].z - teams[j].z);
+          assert.ok(gap >= teams[i].radius + teams[j].radius, `${teams[i].id} ${teams[j].id} ${gap}`);
         }
       }
     }

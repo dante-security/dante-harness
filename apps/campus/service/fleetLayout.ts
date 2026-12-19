@@ -1,15 +1,16 @@
 import type { Picture, WorldSpace } from "../commons/picture.ts";
 import { SPACE_LAND } from "./gardenLand.ts";
 
-export const FIGURE_HEIGHT = 1.05;
-export const CAMERA_FOV = 42;
-export const FOOT_SPAN = 1.1;
+/** Tall enough that a close three-quarter shot reads as a game character. */
+export const FIGURE_HEIGHT = 1.55;
+export const CAMERA_FOV = 40;
+export const FOOT_SPAN = 1.25;
 export const CANVAS_ASPECT = (1440 - 280) / 900;
 export const FRAME_HEIGHT = 900;
-export const STUCK_SPRITE_SCALE = 0.95;
-/** Name plate sits above the head so faces stay clear (sprites always face the camera). */
+export const STUCK_SPRITE_SCALE = 1.15;
+/** Name plate sits above the head so faces stay clear. */
 export const LABEL_Z = 0;
-export const LABEL_Y = FIGURE_HEIGHT + 0.22;
+export const LABEL_Y = FIGURE_HEIGHT + 0.28;
 
 export type Spot = { id: string; x: number; z: number; radius: number; height: number };
 export type CameraPose = { x: number; y: number; z: number; tx: number; ty: number; tz: number };
@@ -21,13 +22,14 @@ export type FleetLayout = {
   figures: Spot[];
 };
 
-const RING = 1.2;
-const TEAM_RADIUS = RING + 0.35;
-const SPACE_GAP = 6.6;
-const FRAME_LIMIT = 0.9;
-const FACE_Y = FIGURE_HEIGHT * 0.72;
-const STUCK_Y = FIGURE_HEIGHT + 0.42;
-const MIN_LEAD_PX = 100;
+const RING = 1.35;
+const TEAM_RADIUS = RING + 0.4;
+const SPACE_GAP = 6.2;
+const FRAME_LIMIT = 0.92;
+const FACE_Y = FIGURE_HEIGHT * 0.7;
+const STUCK_Y = FIGURE_HEIGHT + 0.55;
+/** Lead body height on the wide shot — game-readable, not a speck. */
+const MIN_LEAD_PX = 130;
 
 export function layoutFleet(spaces: WorldSpace[]): FleetLayout {
   const laid: FleetLayout = { spaces: [], teams: [], figures: [] };
@@ -39,27 +41,27 @@ export function layoutFleet(spaces: WorldSpace[]): FleetLayout {
       id: space.id,
       x: originX,
       z: originZ,
-      radius: Math.min(TEAM_RADIUS * 2.1, SPACE_GAP / 2 - 0.2),
+      radius: Math.min(TEAM_RADIUS * 2.0, SPACE_GAP / 2 - 0.25),
       height: 0,
     });
     laid.figures.push({
       id: space.skazi.id,
       x: originX,
-      z: originZ - 2.35,
-      radius: 0.4,
-      height: FIGURE_HEIGHT + 0.1,
+      z: originZ - 2.6,
+      radius: 0.45,
+      height: FIGURE_HEIGHT + 0.12,
     });
     const teams = space.teams;
     const teamCount = Math.max(1, teams.length);
-    const teamSpread = TEAM_RADIUS * 2.35;
+    const teamSpread = TEAM_RADIUS * 2.3;
     teams.forEach((team, t) => {
       const tx = originX + (t - (teamCount - 1) / 2) * teamSpread;
-      const tz = originZ + 0.35;
+      const tz = originZ + 0.2;
       laid.teams.push({ id: team.id, x: tx, z: tz, radius: TEAM_RADIUS, height: 0 });
       const lead = team.agents.find((agent) => agent.role === "tm");
       const others = team.agents.filter((agent) => agent.role !== "tm");
       if (lead) {
-        laid.figures.push({ id: lead.id, x: tx, z: tz, radius: 0.34, height: FIGURE_HEIGHT });
+        laid.figures.push({ id: lead.id, x: tx, z: tz, radius: 0.38, height: FIGURE_HEIGHT });
       }
       others.forEach((agent, a) => {
         const angle = (a / Math.max(1, others.length)) * Math.PI * 2 - Math.PI / 2;
@@ -67,7 +69,7 @@ export function layoutFleet(spaces: WorldSpace[]): FleetLayout {
           id: agent.id,
           x: tx + Math.cos(angle) * RING,
           z: tz + Math.sin(angle) * RING,
-          radius: 0.28,
+          radius: 0.32,
           height: FIGURE_HEIGHT,
         });
       });
@@ -150,14 +152,14 @@ function mean(points: Point[], key: keyof Point) {
   return points.reduce((sum, point) => sum + point[key], 0) / Math.max(1, points.length);
 }
 
-/** Three-quarter view: people read as people, not top-down dots. */
+/** Three-quarter view — people read as characters, not top-down dots. */
 function lookAtCrowd(tx: number, tz: number, dist: number): CameraPose {
   return {
     x: tx,
-    y: Math.max(1.35, dist * 0.38),
+    y: Math.max(1.6, dist * 0.34),
     z: tz + dist,
     tx,
-    ty: FACE_Y * 0.85,
+    ty: FACE_Y * 0.9,
     tz,
   };
 }
@@ -165,7 +167,7 @@ function lookAtCrowd(tx: number, tz: number, dist: number): CameraPose {
 function frameSpots(points: Point[], minLead?: Spot): CameraPose {
   const tx = mean(points, "x");
   const tz = mean(points, "z");
-  let dist = 3.2;
+  let dist = 3.4;
   let chosen = lookAtCrowd(tx, tz, dist);
   let fitted: CameraPose | null = null;
   for (let i = 0; i < 48; i++) {
@@ -177,7 +179,7 @@ function frameSpots(points: Point[], minLead?: Spot): CameraPose {
       break;
     }
     if (px >= MIN_LEAD_PX) chosen = pose;
-    dist *= 1.07;
+    dist *= 1.065;
   }
   return fitted ?? chosen;
 }
@@ -185,13 +187,12 @@ function frameSpots(points: Point[], minLead?: Spot): CameraPose {
 function landCorners(space: Spot): Point[] {
   const land = SPACE_LAND[space.id];
   if (!land) return [];
-  const halfW = land.width / 2;
-  const halfD = land.height / 2;
+  const r = Math.max(land.width, land.height) / 2;
   return [
-    { x: space.x - halfW * 0.7, y: 0, z: space.z - halfD * 0.7 },
-    { x: space.x + halfW * 0.7, y: 0, z: space.z - halfD * 0.7 },
-    { x: space.x - halfW * 0.7, y: 0, z: space.z + halfD * 0.7 },
-    { x: space.x + halfW * 0.7, y: 0, z: space.z + halfD * 0.7 },
+    { x: space.x - r * 0.65, y: 0, z: space.z - r * 0.65 },
+    { x: space.x + r * 0.65, y: 0, z: space.z - r * 0.65 },
+    { x: space.x - r * 0.65, y: 0, z: space.z + r * 0.65 },
+    { x: space.x + r * 0.65, y: 0, z: space.z + r * 0.65 },
   ];
 }
 
@@ -202,8 +203,8 @@ function leadOn(spots: Spot[]): Spot | undefined {
 function framePerson(spot: Spot): CameraPose {
   return {
     x: spot.x,
-    y: FACE_Y + 0.25,
-    z: spot.z + 2.55,
+    y: FACE_Y + 0.7,
+    z: spot.z + 3.9,
     tx: spot.x,
     ty: FACE_Y,
     tz: spot.z,

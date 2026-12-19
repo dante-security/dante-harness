@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
 import { standOnPad } from "./standOnPad.ts";
 import { countLine } from "./panelWords.ts";
-import { CLOUD_CUTOUTS, SPACE_LAND, makeLandPlane } from "./gardenLand.ts";
+import { CLOUD_CUTOUTS, SPACE_LAND, TEAM_PAD, makeLandPlane } from "./gardenLand.ts";
 import {
   CAMERA_FOV,
   cameraFor,
@@ -91,24 +91,34 @@ function stuckSprite(text: string) {
   );
 }
 
+function stateColor(state: string) {
+  if (state === "stuck" || state === "blocked") return "#f44b2b";
+  if (state === "working" || state === "with you") return "#a6dcff";
+  if (state === "waiting" || state === "need-you") return "#f5c56b";
+  if (state === "done") return "#8fd9a8";
+  return "#f5f3ec";
+}
+
 function namePlate(name: string, state: string) {
   return canvasSprite(
-    640,
-    160,
+    768,
+    200,
     (c) => {
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.lineWidth = 6;
-      c.strokeStyle = "rgba(11, 11, 13, 0.8)";
+      c.fillStyle = "rgba(11, 11, 13, 0.55)";
+      c.fillRect(24, 16, 720, 168);
+      c.lineWidth = 5;
+      c.strokeStyle = "rgba(11, 11, 13, 0.9)";
       c.fillStyle = "#f5f3ec";
-      c.font = "700 48px Supreme, Helvetica, sans-serif";
-      c.strokeText(name, 320, 52);
-      c.fillText(name, 320, 52);
-      c.font = "500 36px Supreme, Helvetica, sans-serif";
-      c.strokeText(state, 320, 112);
-      c.fillText(state, 320, 112);
+      c.font = "700 58px Supreme, Helvetica, sans-serif";
+      c.strokeText(name, 384, 70);
+      c.fillText(name, 384, 70);
+      c.fillStyle = stateColor(state);
+      c.font = "700 44px Supreme, Helvetica, sans-serif";
+      c.fillText(state, 384, 140);
     },
-    FOOT_SPAN * 0.72,
+    FOOT_SPAN * 0.95,
     false,
   );
 }
@@ -192,8 +202,8 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const el = host.current;
     if (!el) return;
     const hostEl = el;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x0b0b0d);
     renderer.domElement.style.display = "block";
     hostEl.appendChild(renderer.domElement);
@@ -205,10 +215,13 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.maxPolarAngle = Math.PI / 2.15;
-    scene.add(new THREE.HemisphereLight(0xfff6e8, 0x1a1f28, 1.2));
-    const sun = new THREE.DirectionalLight(0xfff6e8, 1.8);
-    sun.position.set(-8, 14, -6);
+    scene.add(new THREE.HemisphereLight(0xfff6e8, 0x2a3038, 1.35));
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.2);
+    sun.position.set(-6, 12, 4);
     scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xa6dcff, 0.55);
+    fill.position.set(8, 6, -4);
+    scene.add(fill);
 
     const textures = new THREE.TextureLoader();
     textures.load("/brand/scenes/sky-texture.webp", (tex) => {
@@ -279,9 +292,17 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
         if (skaziSpot) {
           const skaziAt = new THREE.Vector3(skaziSpot.x, 0, skaziSpot.z);
           at.set(space.skazi.id, skaziAt);
+          addLand(TEAM_PAD, skaziAt.x, skaziAt.z, null);
           placeFigure(space.skazi, skaziAt, skaziSpot.height, skaziSpot.radius, world, pickables);
         }
         for (const team of space.teams) {
+          const teamSpot = layout.teams.find((item) => item.id === team.id);
+          if (teamSpot) {
+            addLand(TEAM_PAD, teamSpot.x, teamSpot.z, {
+              kind: "team",
+              teamId: team.id,
+            });
+          }
           for (const agent of team.agents) {
             const figureSpot = layout.figures.find((item) => item.id === agent.id);
             if (!figureSpot) continue;
