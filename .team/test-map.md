@@ -20,21 +20,23 @@
 | One state word: working, or stuck | `stateWord.oneWord` |
 | Count lines omit zeros | `countLines.omitZeros` |
 | Counts become one sentence, zeros omitted | `countLine.oneSentence` |
-| Sky is scaled, not mixed toward `#0b0b0d` | `darkenSky.scalesNotMixes` |
-| Disc top is the sky graded with `#2a221c` | `gradeSky.tintsWithDisc` |
-| Disc has a circle surface, no 0.02 cap | `discPad.hasNoFlatCap` |
-| Disc rim eases in, side is not a CAD wall | `discPad.easesTheRim` |
+| Hill-tree is Dante Harness, tree-right the second team, hedges Quiet | `garden.usesTheHillAndTheHedges` |
+| Garden land stands upright, not as a floor | `garden.landStandsUpright` |
+| Sky keeps four cloud cutouts | `garden.fourCloudCutouts` |
 | Island picture holds every space, team, and person | `picture.worldHoldsEveryone` |
 | From the wide shot, a person click opens that card | `drill.personFromWide` |
+| On the first frame at 1440×900 the lead is at least 90px | `wideShot.leadIsAtLeast90` |
+| The team lead stands in the center | `layout.leadStandsInTheCenter` |
+| The other four stand around the lead with a gap | `layout.fourAroundTheLead` |
+| The two spaces are different places, with land between | `layout.spacesAreDifferentPlaces` |
 | Wide camera keeps a person as a body | `layout.wideShotKeepsABody` |
 | Neighbors stand at least a foot-label apart | `layout.neighborsClear` |
 | Bodies on a team do not overlap | `layout.bodiesDoNotOverlap` |
-| Team and space pads do not overlap | `layout.padsDoNotOverlap` |
+| Team footprints do not overlap; spaces do not overlap | `layout.padsDoNotOverlap` |
 | Foot labels are sized to read on the wide shot | `layout.labelsReadAtWide` |
-| Wide camera fits every name and spine-sec's stuck mark | `layout.wideFitsNamesAndStuck` |
 | A space click keeps both teams in the frame | `layout.spaceClickKeepsBothTeams` |
 | A team click keeps all five bodies in the frame | `layout.teamClickKeepsFive` |
-| A person click puts that body in the middle | `layout.personClickCentersTheBody` |
+| A person click puts that body in the middle, face visible | `layout.personClickCentersTheBody` |
 | Ship lane is the word open, or a dash, never the URL | `shipLane.openNotTheUrl` |
 
 Browser, desktop 1440×900, fixture page: island both spaces → space-harness → spine → spine-sec (stuck + four lanes) → back → campus → campus-eng (no stuck). No send or approve control.

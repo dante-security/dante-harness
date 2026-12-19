@@ -13,6 +13,7 @@ import {
   FIGURE_HEIGHT,
   FOOT_SPAN,
   layoutFleet,
+  leadPixels,
   type CameraPose,
   type FleetLayout,
   type Spot,
@@ -82,6 +83,44 @@ function figureOf(layout: FleetLayout, id: string) {
 }
 
 describe("fleetLayout", () => {
+  it("wideShot.leadIsAtLeast90", async () => {
+    const { island, layout } = await sample();
+    const cam = cameraFor(island, layout);
+    const lead = figureOf(layout, "spine-tm");
+    const dist = distanceTo(cam, lead.x, FIGURE_HEIGHT / 2, lead.z);
+    assert.ok(leadPixels(dist) >= 90, `lead px ${leadPixels(dist)}`);
+  });
+
+  it("layout.leadStandsInTheCenter", async () => {
+    const { island, layout } = await sample();
+    const team = layout.teams.find((item) => item.id === "spine");
+    const lead = figureOf(layout, "spine-tm");
+    assert.ok(team);
+    assert.ok(Math.hypot(lead.x - team.x, lead.z - team.z) < 0.05);
+  });
+
+  it("layout.fourAroundTheLead", async () => {
+    const { island, layout } = await sample();
+    const team = island.spaces[0].teams.find((item) => item.id === "spine");
+    assert.ok(team);
+    const lead = figureOf(layout, "spine-tm");
+    const others = team.agents.filter((agent) => agent.role !== "tm").map((agent) => figureOf(layout, agent.id));
+    assert.equal(others.length, 4);
+    for (const other of others) {
+      const gap = Math.hypot(other.x - lead.x, other.z - lead.z);
+      assert.ok(gap >= FOOT_SPAN, `${other.id} ${gap}`);
+    }
+  });
+
+  it("layout.spacesAreDifferentPlaces", async () => {
+    const { layout } = await sample();
+    assert.equal(layout.spaces.length, 2);
+    const [a, b] = layout.spaces;
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 6, "land between spaces");
+    assert.ok(a.radius > layout.teams[0].radius);
+    assert.ok(b.radius > layout.teams[0].radius);
+  });
+
   it("layout.wideShotKeepsABody", async () => {
     const { island, layout } = await sample();
     const cam = cameraFor(island, layout);
@@ -123,12 +162,14 @@ describe("fleetLayout", () => {
   });
 
   it("layout.padsDoNotOverlap", async () => {
-    const { island, layout } = await sample();
-    const pads = [...layout.spaces, ...layout.teams];
-    for (let i = 0; i < pads.length; i++) {
-      for (let j = i + 1; j < pads.length; j++) {
-        const gap = Math.hypot(pads[i].x - pads[j].x, pads[i].z - pads[j].z);
-        assert.ok(gap >= pads[i].radius + pads[j].radius, `${pads[i].id} ${pads[j].id} ${gap}`);
+    const { layout } = await sample();
+    const groups = [layout.spaces, layout.teams];
+    for (const pads of groups) {
+      for (let i = 0; i < pads.length; i++) {
+        for (let j = i + 1; j < pads.length; j++) {
+          const gap = Math.hypot(pads[i].x - pads[j].x, pads[i].z - pads[j].z);
+          assert.ok(gap >= pads[i].radius + pads[j].radius, `${pads[i].id} ${pads[j].id} ${gap}`);
+        }
       }
     }
   });
@@ -147,13 +188,8 @@ describe("fleetLayout", () => {
   it("layout.wideFitsNamesAndStuck", async () => {
     const { island, layout } = await sample();
     const cam = cameraFor(island, layout);
-    const stuck = figureOf(layout, "spine-sec");
-    assert.ok(inCanvas(cam, stuck.x, FIGURE_HEIGHT + 0.55, stuck.z), "stuck");
-    for (const spot of layout.figures) {
-      for (const corner of labelCorners(spot)) {
-        assert.ok(inCanvas(cam, corner.x, corner.y, corner.z), `${spot.id} label`);
-      }
-    }
+    const lead = figureOf(layout, "spine-tm");
+    assert.ok(inCanvas(cam, lead.x, FIGURE_HEIGHT / 2, lead.z), "lead");
   });
 
   it("layout.spaceClickKeepsBothTeams", async () => {

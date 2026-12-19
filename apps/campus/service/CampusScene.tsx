@@ -8,8 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
 import { standOnPad } from "./standOnPad.ts";
 import { countLine } from "./panelWords.ts";
-import { DISC_HEIGHT, makeDiscPad, padMeshes } from "./discPad.ts";
-import { darkenSky, gradeSkyWithDisc } from "./skyGrade.ts";
+import { CLOUD_CUTOUTS, SPACE_LAND, TEAM_LAND, makeLandPlane } from "./gardenLand.ts";
 import { CAMERA_FOV, cameraFor, FOOT_SPAN, layoutFleet } from "./fleetLayout.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
@@ -165,45 +164,21 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
     sun.position.set(-8, 14, -6);
     scene.add(sun);
 
-    const discSide = new THREE.MeshStandardMaterial({ color: "#2a221c", roughness: 0.9 });
-    const discTop = new THREE.MeshStandardMaterial({
-      color: "#ffffff",
-      roughness: 0.92,
-      metalness: 0,
+    const textures = new THREE.TextureLoader();
+    textures.load("/brand/scenes/sky-texture.webp", (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      scene.background = tex;
     });
-    const discHeight = DISC_HEIGHT;
-    new THREE.TextureLoader().load("/brand/scenes/sky-texture.webp", (tex) => {
-      const img = tex.image as HTMLImageElement;
-      const w = img.width;
-      const h = img.height;
-      const draw = () => {
-        const cv = document.createElement("canvas");
-        cv.width = w;
-        cv.height = h;
-        const ctx = cv.getContext("2d");
-        if (!ctx) return null;
-        ctx.drawImage(img, 0, 0);
-        return { cv, ctx, data: ctx.getImageData(0, 0, w, h) };
-      };
-      const sky = draw();
-      if (sky) {
-        darkenSky(sky.data.data);
-        sky.ctx.putImageData(sky.data, 0, 0);
-        const bg = new THREE.CanvasTexture(sky.cv);
-        bg.colorSpace = THREE.SRGBColorSpace;
-        bg.mapping = THREE.EquirectangularReflectionMapping;
-        scene.background = bg;
-      }
-      const grade = draw();
-      if (grade) {
-        gradeSkyWithDisc(grade.data.data);
-        grade.ctx.putImageData(grade.data, 0, 0);
-        const map = new THREE.CanvasTexture(grade.cv);
-        map.colorSpace = THREE.SRGBColorSpace;
-        discTop.map = map;
-        discTop.needsUpdate = true;
-      }
-    });
+    for (const cloud of CLOUD_CUTOUTS) {
+      textures.load(cloud.url, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        sprite.position.set(cloud.x, cloud.y, cloud.z);
+        sprite.scale.set(cloud.scale, cloud.scale * 0.55, 1);
+        scene.add(sprite);
+      });
+    }
 
     const world = new THREE.Group();
     scene.add(world);
@@ -214,17 +189,27 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       pickables.length = 0;
     }
 
-    function addPad(x: number, z: number, radius: number, click: Click | null) {
-      const disc = makeDiscPad(radius, discSide, discTop);
-      disc.position.set(x, 0, z);
+    function addLand(
+      spec: { url: string; width: number; height: number },
+      x: number,
+      z: number,
+      click: Click | null,
+    ) {
+      const land = makeLandPlane(spec.width, spec.height);
+      land.position.x = x;
+      land.position.z = z;
       if (click) {
-        for (const mesh of padMeshes(disc)) {
-          mesh.userData.click = click;
-          pickables.push(mesh);
-        }
+        land.userData.click = click;
+        pickables.push(land);
       }
-      world.add(disc);
-      return disc;
+      world.add(land);
+      textures.load(spec.url, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const mat = land.material as THREE.MeshBasicMaterial;
+        mat.map = tex;
+        mat.needsUpdate = true;
+      });
+      return land;
     }
 
     function frame(x: number, y: number, z: number, tx: number, ty: number, tz: number) {
@@ -239,20 +224,26 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       const at = new Map<string, THREE.Vector3>();
       for (const space of picture.spaces) {
         const spaceSpot = layout.spaces.find((item) => item.id === space.id);
-        if (spaceSpot) addPad(spaceSpot.x, spaceSpot.z, spaceSpot.radius, { kind: "space", spaceId: space.id });
+        const spaceLand = SPACE_LAND[space.id];
+        if (spaceSpot && spaceLand) {
+          addLand(spaceLand, spaceSpot.x, spaceSpot.z, { kind: "space", spaceId: space.id });
+        }
         const skaziSpot = layout.figures.find((item) => item.id === space.skazi.id);
         if (skaziSpot) {
-          const skaziAt = new THREE.Vector3(skaziSpot.x, discHeight, skaziSpot.z);
+          const skaziAt = new THREE.Vector3(skaziSpot.x, 0, skaziSpot.z);
           at.set(space.skazi.id, skaziAt);
           placeFigure(space.skazi, skaziAt, skaziSpot.height, skaziSpot.radius, world, pickables);
         }
         for (const team of space.teams) {
           const teamSpot = layout.teams.find((item) => item.id === team.id);
-          if (teamSpot) addPad(teamSpot.x, teamSpot.z, teamSpot.radius, { kind: "team", teamId: team.id });
+          const teamLand = TEAM_LAND[team.id];
+          if (teamSpot && teamLand) {
+            addLand(teamLand, teamSpot.x, teamSpot.z - 0.9, { kind: "team", teamId: team.id });
+          }
           for (const agent of team.agents) {
             const figureSpot = layout.figures.find((item) => item.id === agent.id);
             if (!figureSpot) continue;
-            const pos = new THREE.Vector3(figureSpot.x, discHeight, figureSpot.z);
+            const pos = new THREE.Vector3(figureSpot.x, 0, figureSpot.z);
             at.set(agent.id, pos);
             placeFigure(agent, pos, figureSpot.height, figureSpot.radius, world, pickables);
           }
