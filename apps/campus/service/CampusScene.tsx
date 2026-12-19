@@ -8,8 +8,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { AgentPicture, Click, Picture } from "../commons/picture.ts";
 import { standOnPad } from "./standOnPad.ts";
 import { countLine } from "./panelWords.ts";
-import { CLOUD_CUTOUTS, SPACE_LAND, TEAM_LAND, makeLandPlane } from "./gardenLand.ts";
-import { CAMERA_FOV, cameraFor, FOOT_SPAN, layoutFleet } from "./fleetLayout.ts";
+import { CLOUD_CUTOUTS, SPACE_LAND, makeLandPlane } from "./gardenLand.ts";
+import { CAMERA_FOV, cameraFor, FOOT_SPAN, layoutFleet, STUCK_SPRITE_SCALE } from "./fleetLayout.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
@@ -51,15 +51,20 @@ function canvasSprite(w: number, h: number, draw: (c: CanvasRenderingContext2D) 
 }
 
 function stuckSprite(text: string) {
-  return canvasSprite(640, 120, (c) => {
-    c.fillStyle = "rgba(156, 25, 25, 0.9)";
-    c.fillRect(0, 0, 640, 120);
+  return canvasSprite(1024, 140, (c) => {
+    c.fillStyle = "rgba(156, 25, 25, 0.92)";
+    c.fillRect(0, 0, 1024, 140);
     c.fillStyle = "#f5f3ec";
-    c.font = "600 28px Supreme, Helvetica, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(text, 320, 60);
-  }, 0.4);
+    let size = 40;
+    c.font = `700 ${size}px Supreme, Helvetica, sans-serif`;
+    while (size > 22 && c.measureText(text).width > 980) {
+      size -= 2;
+      c.font = `700 ${size}px Supreme, Helvetica, sans-serif`;
+    }
+    c.fillText(text, 512, 70);
+  }, STUCK_SPRITE_SCALE);
 }
 
 function footSprite(name: string, state: string) {
@@ -92,7 +97,7 @@ function placeFigure(
   stand.add(feet);
   if (agent.stuck) {
     const badge = stuckSprite(agent.stuck);
-    badge.position.y = height + 0.35;
+    badge.position.y = height + 0.55;
     stand.add(badge);
   }
   loadFigure(agent.role)
@@ -195,7 +200,7 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
       z: number,
       click: Click | null,
     ) {
-      const land = makeLandPlane(spec.width, spec.height);
+      const land = makeLandPlane(spec.width, spec.height, null, spec.grassV);
       land.position.x = x;
       land.position.z = z;
       if (click) {
@@ -235,11 +240,6 @@ export function CampusScene(props: { picture: Picture; onClick: (click: Click) =
           placeFigure(space.skazi, skaziAt, skaziSpot.height, skaziSpot.radius, world, pickables);
         }
         for (const team of space.teams) {
-          const teamSpot = layout.teams.find((item) => item.id === team.id);
-          const teamLand = TEAM_LAND[team.id];
-          if (teamSpot && teamLand) {
-            addLand(teamLand, teamSpot.x, teamSpot.z - 0.9, { kind: "team", teamId: team.id });
-          }
           for (const agent of team.agents) {
             const figureSpot = layout.figures.find((item) => item.id === agent.id);
             if (!figureSpot) continue;

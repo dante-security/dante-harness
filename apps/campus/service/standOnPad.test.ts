@@ -16,4 +16,14 @@ describe("standOnPad", () => {
     assert.ok(Math.abs(center.z) < 1e-6, `center.z ${center.z}`);
     assert.ok(Math.abs(box.min.y) < 1e-6, `feet ${box.min.y}`);
   });
+
+  it("standOnPad.keepsTheHeight", () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 4));
+    standOnPad(mesh, 1.05, 0.32);
+    mesh.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(mesh);
+    const size = box.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.y - 1.05) < 1e-6, `height ${size.y}`);
+    assert.ok(Math.abs(box.min.y) < 1e-6, `feet ${box.min.y}`);
+  });
 });

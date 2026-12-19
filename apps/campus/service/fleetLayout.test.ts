@@ -13,11 +13,13 @@ import {
   FIGURE_HEIGHT,
   FOOT_SPAN,
   layoutFleet,
-  leadPixels,
+  STUCK_SPRITE_SCALE,
+  visibleBodyPixels,
   type CameraPose,
   type FleetLayout,
   type Spot,
 } from "./fleetLayout.ts";
+import { SPACE_LAND } from "./gardenLand.ts";
 
 const fixturePath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -87,8 +89,8 @@ describe("fleetLayout", () => {
     const { island, layout } = await sample();
     const cam = cameraFor(island, layout);
     const lead = figureOf(layout, "spine-tm");
-    const dist = distanceTo(cam, lead.x, FIGURE_HEIGHT / 2, lead.z);
-    assert.ok(leadPixels(dist) >= 90, `lead px ${leadPixels(dist)}`);
+    const px = visibleBodyPixels(cam, lead);
+    assert.ok(px >= 90, `visible body ${px}`);
   });
 
   it("layout.leadStandsInTheCenter", async () => {
@@ -110,6 +112,18 @@ describe("fleetLayout", () => {
       const gap = Math.hypot(other.x - lead.x, other.z - lead.z);
       assert.ok(gap >= FOOT_SPAN, `${other.id} ${gap}`);
     }
+  });
+
+  it("layout.bothHarnessTeamsShareTheHill", async () => {
+    const { layout } = await sample();
+    const hill = layout.spaces.find((item) => item.id === "space-harness");
+    assert.ok(hill);
+    const spine = layout.teams.find((item) => item.id === "spine");
+    const campus = layout.teams.find((item) => item.id === "campus");
+    assert.ok(spine);
+    assert.ok(campus);
+    assert.ok(Math.hypot(spine.x - hill.x, spine.z - hill.z) < hill.radius);
+    assert.ok(Math.hypot(campus.x - hill.x, campus.z - hill.z) < hill.radius);
   });
 
   it("layout.spacesAreDifferentPlaces", async () => {
@@ -202,13 +216,12 @@ describe("fleetLayout", () => {
       ...picture.teams.flatMap((team) => team.agents.map((agent) => figureOf(layout, agent.id).z)),
     );
     assert.ok(cam.z > maxZ, `camera ${cam.z} behind ring ${maxZ}`);
+    const lead = figureOf(layout, "spine-tm");
+    assert.ok(visibleBodyPixels(cam, lead) >= 90, `lead ${visibleBodyPixels(cam, lead)}`);
     for (const team of picture.teams) {
       for (const agent of team.agents) {
         const spot = figureOf(layout, agent.id);
         assert.ok(inCanvas(cam, spot.x, FIGURE_HEIGHT / 2, spot.z), agent.id);
-        for (const corner of labelCorners(spot)) {
-          assert.ok(inCanvas(cam, corner.x, corner.y, corner.z), `${agent.id} label`);
-        }
       }
     }
   });
@@ -229,6 +242,35 @@ describe("fleetLayout", () => {
       assert.ok(inCanvas(cam, spot.x, FIGURE_HEIGHT / 2, spot.z), agent.id);
       for (const corner of labelCorners(spot)) {
         assert.ok(inCanvas(cam, corner.x, corner.y, corner.z), `${agent.id} label`);
+      }
+    }
+  });
+
+  it("layout.harnessClickComesInTo90", async () => {
+    const { facade, snapshot, layout } = await sample();
+    const picture = facade.picture(snapshot, { level: "space", spaceId: "space-harness" }, 180);
+    const cam = cameraFor(picture, layout);
+    const lead = figureOf(layout, "spine-tm");
+    const px = visibleBodyPixels(cam, lead);
+    assert.ok(px >= 90, `harness lead ${px}`);
+  });
+
+  it("stuck.wordsYouCanRead", () => {
+    assert.ok(STUCK_SPRITE_SCALE >= 1.2, `scale ${STUCK_SPRITE_SCALE}`);
+  });
+
+  it("layout.quietDeskStaysInFrame", async () => {
+    const { facade, snapshot, layout } = await sample();
+    const picture = facade.picture(snapshot, { level: "space", spaceId: "space-quiet" }, 180);
+    const cam = cameraFor(picture, layout);
+    const space = layout.spaces.find((item) => item.id === "space-quiet");
+    assert.ok(space);
+    const land = SPACE_LAND["space-quiet"];
+    for (const dx of [-1, 1]) {
+      for (const dz of [-1, 1]) {
+        const x = space.x + (dx * land.width) / 2;
+        const z = space.z + (dz * land.height) / 2;
+        assert.ok(inCanvas(cam, x, 0, z), `desk ${x} ${z}`);
       }
     }
   });

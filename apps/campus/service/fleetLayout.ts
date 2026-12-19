@@ -1,10 +1,12 @@
 import type { Picture, WorldSpace } from "../commons/picture.ts";
+import { SPACE_LAND } from "./gardenLand.ts";
 
 export const FIGURE_HEIGHT = 1.05;
 export const CAMERA_FOV = 42;
 export const FOOT_SPAN = 1.55;
 export const CANVAS_ASPECT = (1440 - 280) / 900;
 export const FRAME_HEIGHT = 900;
+export const STUCK_SPRITE_SCALE = 1.2;
 
 export type Spot = { id: string; x: number; z: number; radius: number; height: number };
 export type CameraPose = { x: number; y: number; z: number; tx: number; ty: number; tz: number };
@@ -44,7 +46,7 @@ export function layoutFleet(spaces: WorldSpace[]): FleetLayout {
     const spread = TEAM_RADIUS * 2.15;
     space.teams.forEach((team, t) => {
       const tx = origin.x + (t - (n - 1) / 2) * spread;
-      const tz = origin.z + SPACE_RADIUS * 0.42;
+      const tz = origin.z;
       laid.teams.push({ id: team.id, x: tx, z: tz, radius: TEAM_RADIUS, height: 0 });
       const lead = team.agents.find((agent) => agent.role === "tm");
       const others = team.agents.filter((agent) => agent.role !== "tm");
@@ -73,6 +75,13 @@ export function apparentHeight(distance: number, subjectHeight: number, fovDeg =
 
 export function leadPixels(distance: number) {
   return apparentHeight(distance, FIGURE_HEIGHT) * FRAME_HEIGHT;
+}
+
+export function visibleBodyPixels(pose: CameraPose, spot: Spot) {
+  const head = ndcOf(pose, spot.x, spot.height, spot.z);
+  const feet = ndcOf(pose, spot.x, 0, spot.z);
+  if (!head.inFront || !feet.inFront) return 0;
+  return (Math.abs(head.y - feet.y) / 2) * FRAME_HEIGHT;
 }
 
 function ndcOf(pose: CameraPose, x: number, y: number, z: number) {
@@ -130,44 +139,62 @@ function mean(points: Point[], key: keyof Point) {
 
 function frameSpots(points: Point[]): CameraPose {
   const tx = mean(points, "x");
-  const ty = mean(points, "y");
   const tz = mean(points, "z");
-  const lookY = Math.max(0.55, Math.min(ty, FACE_Y));
-  const maxZ = Math.max(...points.map((point) => point.z));
-  let dist = 2.2;
+  let dist = 2.6;
   for (let i = 0; i < 48; i++) {
-    const pose: CameraPose = { x: tx, y: lookY + 1.15, z: Math.max(maxZ + 1.2, tz + dist), tx, ty: lookY, tz };
-    if (fits(pose, points)) return pose;
-    dist *= 1.1;
-  }
-  return { x: tx, y: lookY + 1.15, z: tz + dist, tx, ty: lookY, tz };
-}
-
-function frameWide(figures: Spot[], lead: Spot | undefined): CameraPose {
-  const points = bodyPoints(figures);
-  const tx = mean(points, "x");
-  const tz = mean(points, "z");
-  const maxZ = Math.max(...points.map((point) => point.z));
-  let dist = 4;
-  let chosen: CameraPose = { x: tx, y: 2.05, z: maxZ + dist, tx, ty: FACE_Y, tz };
-  for (let i = 0; i < 28; i++) {
-    const pose: CameraPose = { x: tx, y: 2.05, z: Math.max(maxZ + 2.2, tz + dist), tx, ty: FACE_Y, tz };
-    const px = lead
-      ? leadPixels(Math.hypot(pose.x - lead.x, pose.y - FIGURE_HEIGHT / 2, pose.z - lead.z))
-      : 200;
-    if (px < 90) break;
-    chosen = pose;
+    const pose = lookDown(tx, tz, dist);
     if (fits(pose, points)) return pose;
     dist *= 1.08;
   }
+  return lookDown(tx, tz, dist);
+}
+
+function lookDown(tx: number, tz: number, dist: number): CameraPose {
+  return { x: tx, y: 0.2 + dist, z: tz + dist, tx, ty: 0.2, tz };
+}
+
+function frameWide(figures: Spot[], lead: Spot | undefined): CameraPose {
+  const hill = lead
+    ? figures.filter((spot) => Math.hypot(spot.x - lead.x, spot.z - lead.z) <= SPACE_RADIUS * 2)
+    : figures;
+  const points = bodyPoints(hill.length ? hill : figures);
+  const tx = mean(points, "x");
+  const tz = mean(points, "z");
+  let dist = 2.8;
+  let chosen = lookDown(tx, tz, dist);
+  for (let i = 0; i < 36; i++) {
+    const pose = lookDown(tx, tz, dist);
+    const px = lead ? visibleBodyPixels(pose, lead) : 200;
+    if (px < 90) break;
+    chosen = pose;
+    if (fits(pose, points)) return pose;
+    dist *= 1.06;
+  }
   return chosen;
+}
+
+function landCorners(space: Spot): Point[] {
+  const land = SPACE_LAND[space.id];
+  if (!land) return [];
+  const halfW = land.width / 2;
+  const halfD = land.height / 2;
+  return [
+    { x: space.x - halfW, y: 0, z: space.z - halfD },
+    { x: space.x + halfW, y: 0, z: space.z - halfD },
+    { x: space.x - halfW, y: 0, z: space.z + halfD },
+    { x: space.x + halfW, y: 0, z: space.z + halfD },
+  ];
+}
+
+function leadOn(spots: Spot[]): Spot | undefined {
+  return spots.find((spot) => spot.id.endsWith("-tm")) ?? spots[0];
 }
 
 function framePerson(spot: Spot): CameraPose {
   return {
     x: spot.x,
-    y: FACE_Y + 0.12,
-    z: spot.z + 2.35,
+    y: FACE_Y + 0.18,
+    z: spot.z + 2.8,
     tx: spot.x,
     ty: FACE_Y,
     tz: spot.z,
@@ -197,8 +224,15 @@ export function cameraFor(picture: Picture, layout: FleetLayout): CameraPose {
   const spots = figuresOn(picture, layout);
   if (!spots.length) return { x: 0.2, y: 2.05, z: 6, tx: 0.2, ty: FACE_Y, tz: 0 };
   if (picture.level === "island") {
-    const lead = layout.figures.find((item) => item.id === "spine-tm");
-    return frameWide(spots, lead);
+    return frameWide(spots, layout.figures.find((item) => item.id === "spine-tm"));
+  }
+  if (picture.level === "space") {
+    if (picture.spaceId === "space-quiet") {
+      const space = layout.spaces.find((item) => item.id === picture.spaceId);
+      const points = [...bodyPoints(spots), ...(space ? landCorners(space) : [])];
+      return frameSpots(points);
+    }
+    return frameWide(spots, leadOn(spots));
   }
   return frameSpots(pointsFor(spots));
 }

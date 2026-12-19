@@ -1,8 +1,26 @@
 import * as THREE from "three";
 
-export function makeLandPlane(width: number, height: number, map: THREE.Texture | null = null) {
+export type LandSpec = {
+  url: string;
+  width: number;
+  height: number;
+  grassV: readonly [number, number];
+};
+
+export function makeLandPlane(
+  width: number,
+  height: number,
+  map: THREE.Texture | null = null,
+  grassV: readonly [number, number] = [0, 1],
+) {
+  const geometry = new THREE.PlaneGeometry(width, height);
+  const uv = geometry.getAttribute("uv");
+  const [v0, v1] = grassV;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setY(i, v0 + uv.getY(i) * (v1 - v0));
+  }
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
+    geometry,
     new THREE.MeshBasicMaterial({
       map,
       transparent: true,
@@ -11,17 +29,24 @@ export function makeLandPlane(width: number, height: number, map: THREE.Texture 
       side: THREE.DoubleSide,
     }),
   );
-  mesh.position.y = height / 2;
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0;
   return mesh;
 }
 
-export const SPACE_LAND: Record<string, { url: string; width: number; height: number }> = {
-  "space-harness": { url: "/brand/scenes/garden-hill-tree.webp", width: 14, height: 6 },
-  "space-quiet": { url: "/brand/scenes/garden-hedges-desk.webp", width: 10, height: 4 },
-};
-
-export const TEAM_LAND: Record<string, { url: string; width: number; height: number }> = {
-  campus: { url: "/brand/scenes/garden-tree-right.webp", width: 8, height: 4.2 },
+export const SPACE_LAND: Record<string, LandSpec> = {
+  "space-harness": {
+    url: "/brand/scenes/garden-hill-tree.webp",
+    width: 18,
+    height: 10,
+    grassV: [0.25, 0.42],
+  },
+  "space-quiet": {
+    url: "/brand/scenes/garden-hedges-desk.webp",
+    width: 16,
+    height: 8,
+    grassV: [0.05, 0.3],
+  },
 };
 
 export const CLOUD_CUTOUTS = [

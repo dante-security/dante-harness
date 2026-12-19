@@ -6,10 +6,8 @@ export function standOnPad(model: THREE.Object3D, height: number, padRadius: num
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
-  let scale = height / Math.max(0.001, size.y);
-  const xz = Math.max(size.x, size.z) * scale;
-  const maxXz = padRadius * 1.15;
-  if (xz > maxXz) scale *= maxXz / xz;
+  const scale = height / Math.max(0.001, size.y);
+  void padRadius;
   model.scale.multiplyScalar(scale);
   model.updateMatrixWorld(true);
   box.setFromObject(model);
