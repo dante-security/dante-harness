@@ -25,40 +25,42 @@ export function makeLandPlane(
     new THREE.MeshBasicMaterial({
       map,
       transparent: true,
-      alphaTest: 0.12,
+      // High alpha cut so soft pad edges cannot paint over figure sprites.
+      alphaTest: 0.45,
       depthWrite: false,
+      depthTest: true,
       side: THREE.DoubleSide,
       polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
+      polygonOffsetFactor: 4,
+      polygonOffsetUnits: 4,
     }),
   );
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = -0.04;
-  mesh.renderOrder = -10;
+  mesh.position.y = -0.06;
+  mesh.renderOrder = -20;
   return mesh;
 }
 
-/** One soft pad per space cluster — cloud for quiet, grass crop for harness. */
+/** Soft cloud pads only — no painted landscape murals under the cast. */
 export const SPACE_LAND: Record<string, LandSpec> = {
   "space-harness": {
-    url: "/brand/scenes/garden-hill-tree.webp",
-    width: 5.2,
-    height: 5.2,
-    grassV: [0.28, 0.4],
+    url: "/brand/scenes/cloud-logo-bed.webp",
+    width: 4.6,
+    height: 4.6,
+    grassV: [0, 1],
   },
   "space-quiet": {
     url: "/brand/scenes/cloud-logo-bed.webp",
-    width: 4.4,
-    height: 4.4,
+    width: 4.0,
+    height: 4.0,
     grassV: [0, 1],
   },
 };
 
 export const TEAM_PAD: LandSpec = {
   url: "/brand/scenes/cloud-logo-bed.webp",
-  width: 3.4,
-  height: 3.4,
+  width: 3.2,
+  height: 3.2,
   grassV: [0, 1],
 };
 

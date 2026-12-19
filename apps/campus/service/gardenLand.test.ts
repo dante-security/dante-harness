@@ -4,11 +4,12 @@ import { CLOUD_CUTOUTS, SPACE_LAND, TEAM_PAD, makeLandPlane } from "./gardenLand
 
 describe("gardenLand", () => {
   it("garden.usesSoftPadsNotMurals", () => {
-    assert.equal(SPACE_LAND["space-harness"].url, "/brand/scenes/garden-hill-tree.webp");
+    assert.equal(SPACE_LAND["space-harness"].url, "/brand/scenes/cloud-logo-bed.webp");
     assert.equal(SPACE_LAND["space-quiet"].url, "/brand/scenes/cloud-logo-bed.webp");
     assert.equal(TEAM_PAD.url, "/brand/scenes/cloud-logo-bed.webp");
-    assert.ok(SPACE_LAND["space-harness"].width <= 6);
+    assert.ok(SPACE_LAND["space-harness"].width <= 5);
     assert.ok(TEAM_PAD.width <= 4);
+    assert.ok(!Object.values(SPACE_LAND).some((land) => land.url.includes("garden-hill")));
   });
 
   it("garden.landLiesDown", () => {
@@ -17,6 +18,7 @@ describe("gardenLand", () => {
     assert.ok(land.position.y < 0);
     assert.equal(land.material.transparent, true);
     assert.ok(land.renderOrder < 0);
+    assert.ok((land.material as { alphaTest: number }).alphaTest >= 0.4);
   });
 
   it("garden.padIsACircle", () => {

@@ -42,6 +42,8 @@ function lightFigure(root: THREE.Object3D) {
       const standard = mat as THREE.MeshStandardMaterial;
       if (!standard.isMeshStandardMaterial) continue;
       standard.envMapIntensity = Math.max(standard.envMapIntensity || 0, 1.45);
+      standard.depthWrite = true;
+      standard.depthTest = true;
       const sum = standard.color.r + standard.color.g + standard.color.b;
       if (sum < 0.16) {
         if (standard.map) standard.color.setRGB(1, 1, 1);
@@ -87,7 +89,8 @@ function canvasSprite(
     new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest, depthWrite: false }),
   );
   sprite.scale.set(scale, (h / w) * scale, 1);
-  sprite.renderOrder = depthTest ? 0 : 2;
+  // Labels always draw above the soft pads.
+  sprite.renderOrder = 12;
   sprite.raycast = () => {};
   return sprite;
 }
@@ -179,6 +182,9 @@ function placeFigure(
     .then((src) => {
       const model = src.clone(true);
       standOnPad(model, height, padRadius);
+      model.traverse((obj) => {
+        obj.renderOrder = 8;
+      });
       stand.add(model);
     })
     .catch(() => {
