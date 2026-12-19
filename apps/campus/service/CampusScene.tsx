@@ -23,7 +23,7 @@ import { pickRankFor, preferredClick } from "./pickClick.ts";
 
 const ROLE_FILE: Record<string, { url: string; fbx?: boolean }> = {
   skazi: { url: "/brand/models/skazi.glb" },
-  tm: { url: "/brand/models/tm/Meshy_AI_Guardian_Lamb_20261209_texture.fbx", fbx: true },
+  tm: { url: "/brand/models/roles/tm.glb" },
   arch: { url: "/brand/models/roles/architect.glb" },
   eng: { url: "/brand/models/roles/engineer.glb" },
   cr: { url: "/brand/models/roles/code-reviewer.glb" },
