@@ -1,0 +1,14 @@
+{
+  "name": "dante-harness",
+  "private": true,
+  "description": "Shared types, mail bus, phase machines, and the dante-harness CLI shell.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-reporter spec $(find packages -name '*.test.ts' -not -path '*/node_modules/*' | sort)",
+    "snapshot": "node packages/cli/src/main.ts snapshot fixtures/fleet.sample.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.2"
+  }
+}
