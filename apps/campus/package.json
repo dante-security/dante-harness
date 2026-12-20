@@ -1,0 +1,30 @@
+{
+  "name": "dante-harness-campus",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev --port 3010",
+    "build": "next build",
+    "start": "next start --port 3010",
+    "test": "node --test --experimental-strip-types dataaccess/fleetFileFacade.test.ts businesslogic/bo/stuckCaptionBusinessObject.test.ts businesslogic/bo/islandRollupBusinessObject.test.ts businesslogic/fleetPictureFacade.test.ts service/fleetClickFacade.test.ts service/teamCountLabel.test.ts service/standOnPad.test.ts service/panelWords.test.ts service/gardenLand.test.ts service/fleetLayout.test.ts service/pickClick.test.ts service/nextConfig.test.ts"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "0.187.0",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "description": "The fleet picture: island, space, team, agent."
+}
